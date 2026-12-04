@@ -26,6 +26,7 @@ sistema-pos/
 ├── manage.py
 ├── requirements.txt
 ├── .env.example          # Plantilla de variables de entorno
+├── .gitattributes        # Saltos de línea consistentes entre sistemas
 ├── PVenta/               # Configuración del proyecto Django (settings, urls)
 └── ventas/               # App principal
     ├── models.py
@@ -79,10 +80,19 @@ sistema-pos/
 
    La app queda en http://127.0.0.1:8000/
 
+## Pruebas
+
+```bash
+python manage.py test
+```
+
+Las pruebas usan una base de datos temporal y verifican que las páginas privadas exijan sesión, que carguen con sesión iniciada y que el chatbot funcione con la protección CSRF activa.
+
 ## Notas
 
 - El archivo `.env`, la base de datos (`db.sqlite3`), los respaldos (`backup.json`) y las imágenes subidas (`media/`) no se suben al repositorio.
-- El inicio de sesión envía un PIN por correo, así que el correo del `.env` debe estar configurado. Para pruebas locales se puede usar el backend de consola de Django (ver comentario al final de `PVenta/settings.py`).
+- El inicio de sesión envía un PIN por correo, así que el correo del `.env` debe estar configurado. Para probar sin enviar correos, agrega `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` al `.env` y el PIN aparecerá en la consola.
+- Para producción: `DEBUG=False`, una `SECRET_KEY` propia, tu dominio en `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`, y `python manage.py collectstatic`.
 
 ## Autora
 

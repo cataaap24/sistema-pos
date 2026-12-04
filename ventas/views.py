@@ -2,19 +2,17 @@ from django.shortcuts import render, redirect
 from django.shortcuts import get_object_or_404
 from .forms import AddClienteForm, EditarClienteForm, AddProductoForm, EditarProductoForm, AddProveedorForm, EditarProveedorForm
 from django.contrib import messages
-from .models import Cliente, Egreso, Producto, Egreso, ProductosEgreso, Proveedor, Ingreso, ProductosIngreso, MetodoPago, Profile, ChatbotQuery
+from .models import Cliente, Producto, Egreso, ProductosEgreso, Proveedor, Ingreso, ProductosIngreso, MetodoPago, ChatbotQuery
 from django.views.generic import ListView
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse, Http404
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.template.loader import get_template
 from django.conf import settings
 from datetime import datetime
 import json
 from io import BytesIO
-from django.http import HttpResponse
 from xhtml2pdf import pisa
-from django.contrib.staticfiles import finders
 from django.core.serializers.json import DjangoJSONEncoder
-from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Sum, F, ExpressionWrapper, DecimalField, Count, Avg
 from datetime import timedelta
@@ -23,6 +21,10 @@ from decimal import Decimal
 import base64
 import os
 import locale
+import logging
+
+logger = logging.getLogger(__name__)
+
 # Nombres de meses/días en español. 'Spanish_Spain' es el nombre en Windows;
 # los otros sirven en Linux/macOS. Si ninguno existe, se usa el locale por defecto.
 for _loc in ('Spanish_Spain', 'es_ES.UTF-8', 'es_CO.UTF-8', 'es_ES', 'es'):
@@ -33,12 +35,10 @@ for _loc in ('Spanish_Spain', 'es_ES.UTF-8', 'es_CO.UTF-8', 'es_ES', 'es'):
         continue
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-import random
 from django.core.mail import send_mail
 from django.contrib.auth.models import User
 from django.views.decorators.csrf import csrf_protect
 import requests
-from django.views.decorators.csrf import csrf_exempt
 # ----------------------------------------------------------- 
 # Este archivo contiene las vistas (views) de la app 
 # - Define vistas basadas en funciones (function-based views) y
@@ -92,7 +92,7 @@ def enviar_pin_email(user, pin):
         )
         return True
     except Exception as e:
-        print(f"Error al enviar email: {e}")
+        logger.error(f"Error al enviar email: {e}")
         return False
 
 @csrf_protect
@@ -100,42 +100,40 @@ def verificar_pregunta_view(request):
     """
     Vista para verificar la pregunta de seguridad
     """
-    print("=== INICIANDO verificar_pregunta_view ===")
+    logger.debug("=== INICIANDO verificar_pregunta_view ===")
 
     # Verificar que venimos del flujo de login
     if 'usuario_seguridad' not in request.session:
-        print("DEBUG: No hay usuario_seguridad en sesión")
+        logger.debug("DEBUG: No hay usuario_seguridad en sesión")
         messages.error(request, 'Acceso no autorizado')
         return redirect('login')
 
     if request.method == 'POST':
-        print("DEBUG: Método POST recibido")
+        logger.debug("DEBUG: Método POST recibido")
         respuesta = request.POST.get('respuesta', '').lower().strip()
         username = request.session.get('usuario_seguridad')
-        print(f"DEBUG: Usuario en sesión: {username}")
-        print(f"DEBUG: Respuesta recibida: {respuesta}")
+        logger.debug(f"DEBUG: Usuario en sesión: {username}")
 
         try:
             user = User.objects.get(username=username)
             profile = user.profile
 
             # DEBUG: Estado ANTES del reset
-            print(f"DEBUG ANTES RESET:")
-            print(f"  - Usuario: {username}")
-            print(f"  - Intentos fallidos: {profile.failed_login_attempts}")
-            print(f"  - Last failed login: {profile.last_failed_login}")
-            print(f"  - Respuesta esperada: {profile.respuesta_seguridad}")
+            logger.debug("DEBUG ANTES RESET:")
+            logger.debug(f"  - Usuario: {username}")
+            logger.debug(f"  - Intentos fallidos: {profile.failed_login_attempts}")
+            logger.debug(f"  - Last failed login: {profile.last_failed_login}")
 
             if respuesta == profile.respuesta_seguridad.strip().lower():
-                print("DEBUG: Respuesta CORRECTA - Procediendo a resetear y enviar PIN")
+                logger.debug("DEBUG: Respuesta CORRECTA - Procediendo a resetear y enviar PIN")
 
                 # Reset completo del usuario
                 profile.desbloquear_usuario()
                 profile.refresh_from_db()
 
-                print("DEBUG: Estado después del reset:")
-                print(f"  - Intentos: {profile.failed_login_attempts}")
-                print(f"  - Last failed login: {profile.last_failed_login}")
+                logger.debug("DEBUG: Estado después del reset:")
+                logger.debug(f"  - Intentos: {profile.failed_login_attempts}")
+                logger.debug(f"  - Last failed login: {profile.last_failed_login}")
 
                 # Limpiar sesión de pregunta de seguridad
                 request.session.pop('usuario_seguridad', None)
@@ -145,15 +143,15 @@ def verificar_pregunta_view(request):
                 return redirect('login')
 
             else:
-                print("DEBUG: Respuesta INCORRECTA - Activando bloqueo")
+                logger.debug("DEBUG: Respuesta INCORRECTA - Activando bloqueo")
                 # Respuesta incorrecta - activar bloqueo
                 profile.last_failed_login = timezone.now()
                 profile.save()
                 profile.refresh_from_db()
 
-                print("DEBUG: Estado después de respuesta incorrecta:")
-                print(f"  - Intentos: {profile.failed_login_attempts}")
-                print(f"  - Last failed login: {profile.last_failed_login}")
+                logger.debug("DEBUG: Estado después de respuesta incorrecta:")
+                logger.debug(f"  - Intentos: {profile.failed_login_attempts}")
+                logger.debug(f"  - Last failed login: {profile.last_failed_login}")
 
                 messages.error(request, f'Respuesta incorrecta. Tu cuenta ha sido bloqueada por {getattr(settings, "ACCOUNT_LOCKOUT_TIME", 5)} minutos.')
 
@@ -163,7 +161,7 @@ def verificar_pregunta_view(request):
                 return redirect('login')
 
         except User.DoesNotExist as e:
-            print(f"DEBUG: Error - Usuario no existe: {e}")
+            logger.error(f"DEBUG: Error - Usuario no existe: {e}")
             messages.error(request, 'Error en la validación.')
             # Limpiar sesión
             request.session.pop('usuario_seguridad', None)
@@ -176,7 +174,7 @@ def verificar_pregunta_view(request):
         messages.error(request, 'Sesión inválida')
         return redirect('login')
 
-    print(f"DEBUG: Mostrando pregunta: {pregunta}")
+    logger.debug(f"DEBUG: Mostrando pregunta: {pregunta}")
     return render(request, 'pregunta_seguridad.html', {
         'pregunta': pregunta
     })
@@ -245,11 +243,11 @@ def login_view(request):
                 # Forzar recarga del perfil desde DB
                 user.profile.refresh_from_db()
 
-                print(f"DEBUG: Usuario {username} autenticado correctamente")
-                print(f"DEBUG: Estado del usuario:")
-                print(f"  - Intentos: {user.profile.failed_login_attempts}")
-                print(f"  - Last failed: {user.profile.last_failed_login}")
-                print(f"  - Está bloqueado: {user.profile.esta_bloqueado()}")
+                logger.debug(f"DEBUG: Usuario {username} autenticado correctamente")
+                logger.debug("DEBUG: Estado del usuario:")
+                logger.debug(f"  - Intentos: {user.profile.failed_login_attempts}")
+                logger.debug(f"  - Last failed: {user.profile.last_failed_login}")
+                logger.debug(f"  - Está bloqueado: {user.profile.esta_bloqueado()}")
 
                 # Verificar si el usuario tiene email
                 if not user.email:
@@ -264,7 +262,7 @@ def login_view(request):
                 # Verificar bloqueo PRIMERO, antes de la pregunta de seguridad
                 if user.profile.esta_bloqueado():
                     tiempo_restante = user.profile.tiempo_restante_bloqueo()
-                    print(f"DEBUG: Usuario BLOQUEADO - {tiempo_restante} minutos restantes")
+                    logger.debug(f"DEBUG: Usuario BLOQUEADO - {tiempo_restante} minutos restantes")
                     messages.error(request, f'Cuenta bloqueada. Intenta en {tiempo_restante} minutos.')
                     # Limpiar sesión de PIN por si acaso
                     if 'etapa_pin' in request.session:
@@ -275,7 +273,7 @@ def login_view(request):
 
                 # Verificar si necesita pregunta de seguridad (después de 3 fallos)
                 if user.profile.failed_login_attempts >= getattr(settings, 'MAX_LOGIN_ATTEMPTS', 3):
-                    print(f"DEBUG: Mostrando pregunta de seguridad para {username}")
+                    logger.debug(f"DEBUG: Mostrando pregunta de seguridad para {username}")
                     request.session['pregunta_seguridad'] = user.profile.pregunta_seguridad
                     request.session['usuario_seguridad'] = user.username
                     # Limpiar sesión de PIN por si acaso
@@ -323,7 +321,7 @@ def login_view(request):
                     if not profile.esta_bloqueado():
                         profile.failed_login_attempts += 1
                         profile.save()
-                        print(f"DEBUG: Incrementado intentos a {profile.failed_login_attempts}")
+                        logger.debug(f"DEBUG: Incrementado intentos a {profile.failed_login_attempts}")
                     else:
                         tiempo_restante = profile.tiempo_restante_bloqueo()
                         messages.error(request, f'Cuenta bloqueada. Intenta en {tiempo_restante} minutos.')
@@ -336,7 +334,7 @@ def login_view(request):
 
                     # Mostrar pregunta solo después de MAX intentos
                     if profile.failed_login_attempts >= getattr(settings, 'MAX_LOGIN_ATTEMPTS', 3):
-                        print(f"DEBUG: Mostrando pregunta de seguridad para {username} (credenciales incorrectas)")
+                        logger.debug(f"DEBUG: Mostrando pregunta de seguridad para {username} (credenciales incorrectas)")
                         request.session['pregunta_seguridad'] = profile.pregunta_seguridad
                         request.session['usuario_seguridad'] = user_obj.username
                         # Limpiar sesión de PIN
@@ -851,13 +849,16 @@ def delete_venta_view(request):
             
     return redirect('ventas')
 
-def export_pdf_view(request, id, iva):
+def export_pdf_view(request, id=None, iva=None):
     """
     GENERA TICKET/COMPROBANTE EN PDF
     - Crea PDF con detalles completos de la venta
     - Incluye cálculos de subtotal, IVA y total
     - Usa plantilla HTML convertida a PDF
     """
+    if id is None:
+        # /export/ solo se usa como prefijo desde JS; sin id no hay ticket que generar
+        raise Http404("Venta no especificada")
     try:
         # Carga plantilla HTML para el ticket
         template = get_template("ticket.html")
@@ -882,7 +883,7 @@ def export_pdf_view(request, id, iva):
                     with open(logo_path, "rb") as image_file:
                         logo_base64 = base64.b64encode(image_file.read()).decode()
             except Exception as e:
-                print(f"Error cargando logo: {e}")
+                logger.error(f"Error cargando logo: {e}")
 
         # Prepara contexto para la plantilla
         context = {
@@ -976,7 +977,7 @@ def edit_proveedor_view(request):
             try:
                 form.save()  # UPDATE: Actualiza proveedor
                 messages.success(request, "Proveedor actualizado exitosamente.")
-            except Exception as e:
+            except Exception:
                 messages.error(request, "Error al actualizar el proveedor.")
         else:
             messages.error(request, "Error en los datos del formulario.")
@@ -996,7 +997,7 @@ def delete_proveedor_view(request):
         try:
             proveedor.delete()  # DELETE FROM proveedor WHERE id=...
             messages.success(request, "Proveedor eliminado exitosamente.")
-        except Exception as e:
+        except Exception:
             messages.error(request, "Error al eliminar el proveedor.")
     return redirect('proveedores')
 
@@ -1824,7 +1825,7 @@ def exportar_reporte_pdf(request):
     - Incluye tablas, estilos y formato
     - Descargable por el usuario
     """
-    from reportlab.lib.pagesizes import letter, A4
+    from reportlab.lib.pagesizes import A4
     from reportlab.lib import colors
     from reportlab.lib.units import inch
     from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
@@ -2004,12 +2005,13 @@ def informacion_empresa(request):
 
 
 @login_required(login_url='login')
+@ensure_csrf_cookie  # el JS del chat necesita la cookie csrftoken para llamar a la API
 def chatbot_view(request):
     """Vista principal del chatbot - Renderiza la página HTML del chat"""
     return render(request, 'chatbot.html')
 
 
-@csrf_exempt
+@login_required(login_url='login')
 def chatbot_api(request):
     """
     API del chatbot que procesa preguntas
@@ -2055,11 +2057,11 @@ def chatbot_api(request):
                     respuesta=respuesta_limpia,
                     tipo_analisis=tipo[:50] if tipo else 'general'  # Limitar tipo
                 )
-                print("Consulta guardada en BD exitosamente")
+                logger.debug("Consulta guardada en BD exitosamente")
                 
             except Exception as db_error:
                 # Si falla guardar en BD, loguear pero continuar
-                print(f"Error guardando en BD (no crítico): {db_error}")
+                logger.error(f"Error guardando en BD (no crítico): {db_error}")
                 # No retornar error al usuario, la predicción funcionó
             
             # Retornar respuesta exitosa
@@ -2070,9 +2072,9 @@ def chatbot_api(request):
         
         except Exception as e:
             # Manejo de errores críticos
-            print(f"Error crítico en chatbot_api: {e}")
+            logger.error(f"Error crítico en chatbot_api: {e}")
             import traceback
-            print(f"Traceback: {traceback.format_exc()}")
+            logger.error(f"Traceback: {traceback.format_exc()}")
             return JsonResponse({'error': str(e)}, status=500)
     
     return JsonResponse({'error': 'Método no permitido'}, status=405)
@@ -2096,7 +2098,7 @@ def consultar_huggingface(texto, contexto=""):
     # Token desde settings o entorno
     HF_TOKEN = getattr(settings, "HUGGINGFACE_API_TOKEN", os.environ.get("HF_TOKEN", None))
     if not HF_TOKEN:
-        print("No se encontró token de Hugging Face (HUGGINGFACE_API_TOKEN).")
+        logger.debug("No se encontró token de Hugging Face (HUGGINGFACE_API_TOKEN).")
         return "No se configuró el token de Hugging Face."
 
     headers = {
@@ -2129,11 +2131,11 @@ def consultar_huggingface(texto, contexto=""):
             else:
                 return "No se recibió respuesta válida del modelo."
         else:
-            print(f"Error HTTP {response.status_code}: {response.text}")
+            logger.error(f"Error HTTP {response.status_code}: {response.text}")
             return f"Error {response.status_code} al contactar Hugging Face."
 
     except Exception as e:
-        print(f"Error en conexión con Hugging Face: {e}")
+        logger.error(f"Error en conexión con Hugging Face: {e}")
         return "Error al conectar con el servicio de IA."
 
 def procesar_pregunta_inteligente(pregunta):
@@ -2152,32 +2154,32 @@ def procesar_pregunta_inteligente(pregunta):
     """
     pregunta_lower = pregunta.lower()
     
-    print(f"🔍 Procesando: '{pregunta}'")
+    logger.debug(f"🔍 Procesando: '{pregunta}'")
     
     if any(phrase in pregunta_lower for phrase in ['más vendidos', 'mas vendidos', 'mas vendido', 'más vendido', 'productos más', 'top productos', 'mejores productos']):
-        print("✅ Detectado: PRODUCTOS MÁS VENDIDOS")
+        logger.debug("✅ Detectado: PRODUCTOS MÁS VENDIDOS")
         try:
             return obtener_productos_mas_vendidos(), 'ventas_top'
         except Exception as e:
-            print(f"Error en productos más vendidos: {e}")
+            logger.error(f"Error en productos más vendidos: {e}")
             return f"Error obteniendo productos más vendidos: {str(e)}", 'error'
         
     # DETECCIÓN PRIORITARIA - COMPARACIÓN
     if any(palabra in pregunta_lower for palabra in ['compara', 'comparar', 'comparación', 'comparacion', 'vs', 'versus', 'diferencia', 'evolución', 'cambio']):
-        print("Detectado: COMPARACIÓN")
+        logger.debug("Detectado: COMPARACIÓN")
         try:
             return generar_comparacion_ventas(), 'comparacion'
         except Exception as e:
-            print(f"Error en comparación: {e}")
+            logger.error(f"Error en comparación: {e}")
             return f"Error en comparación: {str(e)}", 'error'
     
     # DETECCIÓN PRIORITARIA - RECOMENDACIONES DE MARKETING
     elif any(palabra in pregunta_lower for palabra in ['recomend', 'sugerir', 'consejo', 'estrategia', 'promocionar', 'aumentar ventas', 'incrementar', 'mejorar', 'optimizar']):
-        print("Detectado: RECOMENDACIONES MARKETING")
+        logger.debug("Detectado: RECOMENDACIONES MARKETING")
         try:
             return generar_recomendaciones_marketing(), 'recomendacion_marketing'
         except Exception as e:
-            print(f"Error en recomendaciones: {e}")
+            logger.error(f"Error en recomendaciones: {e}")
             return f"Error en recomendaciones: {str(e)}", 'error'
     
     # DETECCIÓN NORMAL - CATEGORÍAS EXISTENTES
@@ -2195,16 +2197,16 @@ def procesar_pregunta_inteligente(pregunta):
     for categoria, palabras in keywords_analisis.items():
         for palabra in palabras:
             if palabra in pregunta_lower:
-                print(f"Detectado: {categoria.upper()}")
+                logger.debug(f"Detectado: {categoria.upper()}")
                 try:
                     # Redirigir a la función de análisis correspondiente
                     return procesar_analisis_datos(pregunta_lower, categoria)
                 except Exception as e:
-                    print(f"Error en {categoria}: {e}")
+                    logger.error(f"Error en {categoria}: {e}")
                     return f"Error analizando datos: {str(e)}", 'error'
     
     # Pregunta conversacional
-    print("Detectado: CONVERSACIONAL")
+    logger.debug("Detectado: CONVERSACIONAL")
     contexto = generar_contexto_negocio_simple()
     respuesta_hf = consultar_huggingface(pregunta, contexto)
     
@@ -2232,7 +2234,7 @@ def generar_recomendaciones_marketing():
     """
     try:
         from datetime import datetime, timedelta
-        from django.db.models import Sum, Count
+        from django.db.models import Sum
         
         hace_30_dias = datetime.now().date() - timedelta(days=30)
         
@@ -2413,7 +2415,7 @@ def procesar_analisis_datos(pregunta, categoria):
             ), 'desconocido'
     
     except Exception as e:
-        print(f"Error procesando tu consulta: {e}")
+        logger.error(f"Error procesando tu consulta: {e}")
         import traceback
         traceback.print_exc()
         return f"Error procesando tu consulta: {str(e)}", 'error'
@@ -2563,7 +2565,7 @@ def obtener_total_ventas():
         productos=Sum('productos_egreso__cantidad')  # Total productos vendidos
     )
     
-    respuesta = f"💰 Resumen de Ventas (últimos 30 días):\n\n"
+    respuesta = "💰 Resumen de Ventas (últimos 30 días):\n\n"
     respuesta += f"💵 Total vendido: ${ventas['total'] or 0:,.2f}\n"
     respuesta += f"🛒 Transacciones: {ventas['cantidad'] or 0}\n"
     respuesta += f"📦 Productos vendidos: {ventas['productos'] or 0} unidades\n"
@@ -2645,7 +2647,7 @@ def calcular_margen_utilidad():
     margen = ((total_valor_venta - total_costo) / total_costo) * 100
     utilidad_potencial = total_valor_venta - total_costo
     
-    respuesta = f"💰 Análisis de Rentabilidad:\n\n"
+    respuesta = "💰 Análisis de Rentabilidad:\n\n"
     respuesta += f"📊 Margen de utilidad: {margen:.1f}%\n"
     respuesta += f"💵 Costo de inventario: ${total_costo:,.2f}\n"
     respuesta += f"💎 Valor de venta: ${total_valor_venta:,.2f}\n"
@@ -2679,7 +2681,7 @@ def obtener_total_inventario():
     valor_inventario = sum([p.precio * p.stock for p in Producto.objects.all()])
     productos_sin_stock = Producto.objects.filter(stock=0).count()
     
-    respuesta = f"📦 Estado del Inventario:\n\n"
+    respuesta = "📦 Estado del Inventario:\n\n"
     respuesta += f"🏷️ Productos diferentes: {total_productos}\n"
     respuesta += f"📊 Unidades en stock: {total_stock}\n"
     respuesta += f"💰 Valor total: ${valor_inventario:,.2f}\n"
@@ -2722,11 +2724,11 @@ def predecir_ventas_ml(periodo=7):
     from django.db.models import Sum
     
     try:
-        print("🔍 Iniciando predicción de ventas...")
+        logger.debug("🔍 Iniciando predicción de ventas...")
         
         # PASO 1: Verificar datos
         total_ventas = Egreso.objects.count()
-        print(f"📊 Total de ventas en BD: {total_ventas}")
+        logger.debug(f"📊 Total de ventas en BD: {total_ventas}")
     
         # Validar datos mínimos para predicción
         if total_ventas < 3:
@@ -2748,7 +2750,7 @@ def predecir_ventas_ml(periodo=7):
             ).order_by('fecha')
         )
         
-        print(f"🔍 Días con ventas (últimos 30 días): {len(ventas_diarias)}")
+        logger.debug(f"🔍 Días con ventas (últimos 30 días): {len(ventas_diarias)}")
         
         # Validar días suficientes con ventas
         if len(ventas_diarias) < 3:
@@ -2794,16 +2796,16 @@ def predecir_ventas_ml(periodo=7):
         ultimos_3_dias = y_np[-3:] if len(y_np) >= 3 else y_np
         promedio_reciente = float(np.mean(ultimos_3_dias))
         
-        print(f"📊 Total histórico (últimos 30d): ${total_historico:,.2f}")
-        print(f"📊 Promedio por día vendido: ${promedio_dia_historico:,.2f}")
-        print(f"📊 Promedio últimos 3 días: ${promedio_reciente:,.2f}")
+        logger.debug(f"📊 Total histórico (últimos 30d): ${total_historico:,.2f}")
+        logger.debug(f"📊 Promedio por día vendido: ${promedio_dia_historico:,.2f}")
+        logger.debug(f"📊 Promedio últimos 3 días: ${promedio_reciente:,.2f}")
         
         # PASO 5: Entrenar modelo de regresión lineal
         modelo = LinearRegression()
         modelo.fit(X_np, y_np)  # Entrenar modelo
         score = float(modelo.score(X_np, y_np))  # Calcular score R²
         
-        print(f"✅ Modelo entrenado - Score: {score:.2%}")
+        logger.debug(f"✅ Modelo entrenado - Score: {score:.2%}")
         
         # PASO 6: Generar predicciones
         inicio_pred = len(ventas_diarias)  # Empezar después de los datos históricos
@@ -2821,7 +2823,7 @@ def predecir_ventas_ml(periodo=7):
             
             predicciones.append(pred_ajustado)
         
-        print(f"✅ Predicciones generadas: {len(predicciones)}")
+        logger.debug(f"✅ Predicciones generadas: {len(predicciones)}")
         
         # PASO 7: Construir respuesta
         respuesta = "🔮 PREDICCIÓN DE VENTAS - PRÓXIMA SEMANA\n\n"
@@ -2902,14 +2904,14 @@ def predecir_ventas_ml(periodo=7):
             respuesta += f"• ⚠️ Solo {dias_con_ventas} días con ventas en 30 días\n"
             respuesta += "• Aumenta frecuencia de ventas diarias\n"
         
-        print("✅ Respuesta construida exitosamente")
+        logger.debug("✅ Respuesta construida exitosamente")
         return respuesta, 'prediccion_exitosa'
         
     except Exception as e:
         import traceback
         error_detalle = traceback.format_exc()
-        print(f"Error en predicción:")
-        print(error_detalle)
+        logger.error("Error en predicción:")
+        logger.error(error_detalle)
         
         return (
             f"Error en predicción: {str(e)}\n\n"

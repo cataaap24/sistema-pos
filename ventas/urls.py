@@ -1,8 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.urls import path
 from . import views
-from django.conf import settings
-from django.conf.urls.static import static
 urlpatterns = [
     path('', login_required(views.ventas_view), name='ventas'),
     path('clientes/', login_required(views.clientes_view), name='clientes'),
@@ -36,10 +34,4 @@ urlpatterns = [
     path('chatbot/', views.chatbot_view, name='chatbot'),
     path('api/chatbot/', views.chatbot_api, name='chatbot_api'),
 
-] 
-
-#Solo en modo debug sirve para cargar las imagenes
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
-
+]

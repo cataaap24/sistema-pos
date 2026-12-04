@@ -1,6 +1,5 @@
 from django.contrib import admin
 from ventas.models import Cliente, Producto, Proveedor, TipoProducto, MetodoPago, Profile
-from django.contrib import admin
    
 # Register your models here.
 class ClienteAdmin(admin.ModelAdmin):

@@ -1,0 +1,9 @@
+# Normaliza los saltos de línea (evita diferencias entre Windows y Linux/macOS)
+* text=auto
+*.png binary
+*.jpg binary
+*.ico binary
+*.eot binary
+*.ttf binary
+*.woff binary
+*.woff2 binary

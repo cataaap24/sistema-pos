@@ -34,6 +34,10 @@ DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()]
 
+# Dominios con https que pueden enviar formularios (necesario en producción), separados por comas.
+# Ejemplo: CSRF_TRUSTED_ORIGINS=https://tunombre.pythonanywhere.com
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
 
 # Application definition
 
@@ -132,7 +136,8 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'ventas/static'),
 ]
-STATIC_ROOT = os.path.join(BASE_DIR, 'static')
+# Carpeta donde collectstatic reúne los estáticos para producción
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 MEDIA_URL = '/media/'
 
@@ -178,7 +183,9 @@ EMPRESA_CONFIG = {
 # CONFIGURACIÓN DE EMAIL PARA ENVÍO DE PIN
 # ============================================
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# Para probar sin enviar correos reales, pon en el .env:
+# EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend  (el PIN se imprime en la consola)
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
@@ -186,6 +193,21 @@ EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)
 
-# Para desarrollo - COMENTA LAS LINEAS DE ARRIBA Y DESCOMENTA ESTA:
-# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
+# ============================================
+# LOGS
+# ============================================
+# En desarrollo se ven los mensajes de depuración en la consola; en producción solo INFO o superior.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '[{levelname}] {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'loggers': {
+        'ventas': {'handlers': ['console'], 'level': 'DEBUG' if DEBUG else 'INFO'},
+    },
+}
