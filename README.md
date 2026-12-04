@@ -12,6 +12,50 @@ Sistema de punto de venta hecho con Django para gestionar ventas, compras (ingre
 - Inicio de sesión con PIN enviado por correo y pregunta de seguridad tras varios intentos fallidos
 - Asistente (chatbot) que responde preguntas sobre los datos del negocio
 
+## Capturas
+
+> Las capturas usan datos de demostración ficticios.
+
+### Dashboard
+
+Indicadores de ventas, compras, inventario y ganancias, productos más vendidos y alertas de stock bajo.
+
+![Dashboard](docs/capturas/02-dashboard.png)
+
+### Inicio de sesión
+
+Acceso con usuario y contraseña, verificación con PIN enviado por correo y pregunta de seguridad tras varios intentos fallidos.
+
+![Inicio de sesión](docs/capturas/01-login.png)
+
+### Ventas e ingresos
+
+| Historial de ventas | Registro de una venta |
+|---|---|
+| ![Ventas](docs/capturas/03-ventas.png) | ![Nueva venta](docs/capturas/04-nueva-venta.png) |
+
+Compras a proveedores (ingresos de mercancía), que actualizan el stock automáticamente:
+
+![Ingresos](docs/capturas/07-ingresos.png)
+
+### Productos y clientes
+
+| Productos | Clientes |
+|---|---|
+| ![Productos](docs/capturas/05-productos.png) | ![Clientes](docs/capturas/06-clientes.png) |
+
+### Reportes
+
+Filtros por período y producto, con exportación a Excel y PDF.
+
+![Reportes de ventas](docs/capturas/08-reportes.png)
+
+### Asistente inteligente
+
+Responde preguntas sobre el negocio: productos más vendidos, comparaciones, predicción de ventas y recomendaciones.
+
+![Asistente](docs/capturas/09-asistente.png)
+
 ## Tecnologías
 
 - Backend: Python, Django 5.2, SQLite
@@ -27,6 +71,7 @@ sistema-pos/
 ├── requirements.txt
 ├── .env.example          # Plantilla de variables de entorno
 ├── .gitattributes        # Saltos de línea consistentes entre sistemas
+├── docs/capturas/        # Imágenes del README
 ├── PVenta/               # Configuración del proyecto Django (settings, urls)
 └── ventas/               # App principal
     ├── models.py
