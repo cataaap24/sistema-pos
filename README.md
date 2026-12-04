@@ -14,7 +14,6 @@ Sistema de punto de venta hecho con Django para gestionar ventas, compras (ingre
 
 ## Capturas
 
-> Las capturas usan datos de demostración ficticios.
 
 ### Dashboard
 
@@ -136,11 +135,6 @@ python manage.py test
 Las pruebas usan una base de datos temporal y verifican que las páginas privadas exijan sesión, que carguen con sesión iniciada y que el chatbot funcione con la protección CSRF activa.
 
 ## Notas
-
-- El archivo `.env`, la base de datos (`db.sqlite3`), los respaldos (`backup.json`) y las imágenes subidas (`media/`) no se suben al repositorio.
 - El inicio de sesión envía un PIN por correo, así que el correo del `.env` debe estar configurado. Para probar sin enviar correos, agrega `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend` al `.env` y el PIN aparecerá en la consola.
 - Para producción: `DEBUG=False`, una `SECRET_KEY` propia, tu dominio en `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`, y `python manage.py collectstatic`.
 
-## Autora
-
-Catalina Pineda Posada
