@@ -90,107 +90,110 @@
     </div>
 </div>
 
-<div class="row mt-4">
-    <div class="col-md-6">
-        <div class="input-group">
-            <div class="input-group-prepend pr-2">
-                <h6 class="mt-2">Fecha:</h6>
-            </div>
-            <input required type="date" class="form-control border border-dark bg-secondary text-white"
-                   name="fecha_ingreso" id="fecha_ingreso" value="{{HOY}}">
+<style>
+    /* Formulario de nuevo ingreso: mismo diseño que el de nueva venta */
+    .form-pos .card { border: none; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.06); }
+    .form-pos .card-header { background: transparent; border-bottom: 1px solid #eee; font-weight: 600; }
+    .form-pos label { font-weight: 600; color: #3d2a4f; margin-bottom: .35rem; }
+    .form-pos .resumen-total { background: #f6f0fb; border-radius: 12px; padding: 1rem 1.25rem; }
+    .form-pos .resumen-total h5, .form-pos .resumen-total h4 { margin: .15rem 0; }
+    .form-pos .iva-switch { display: flex; align-items: center; gap: .6rem; height: calc(2.25rem + 2px); }
+</style>
+<div class="form-pos">
+    <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
+        <div>
+            <h3 class="mb-0">Nuevo ingreso de mercancía <i class="fa-solid fa-truck-loading"></i></h3>
+            <small class="text-muted">Registra una compra a un proveedor; el stock se actualiza al guardar</small>
         </div>
+        <a href="{% url 'ingresos' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Volver a ingresos</a>
     </div>
-        <div class="col-4">
-        <div class="input-group">
-            <div class="input-group-text bg-lila-light">
-                <h6 class="text-dark mb-0 mr-2">¿Discriminar IVA?:</h6>
-            </div>
-            <div class="form-control bg-lila-light border-dark d-flex align-items-center justify-content-center">
-                <input type="checkbox" name="desglosar" id="desglosar" class="big-checkbox">
-            </div>
-        </div>
-    </div>
-</div>
 
-<div class="row mt-3">
-    <div class="col-12">
-        <div class="input-group">
-            <div class="input-group-prepend pr-2">
-                <h6 class="mt-2">Proveedor:</h6>
-            </div>
-            <input type="hidden" name="id_proveedor" id="id_proveedor" value="" readonly>
-            <input type="text" class="form-control border border-dark text-white bg-secondary" id="proveedor_nombre" name="proveedor_nombre" placeholder="Seleccione un proveedor" readonly>
-            <div class="input-group-append">
-                <a class="btn btn-primary" href="#ProveedoresModal" data-toggle="modal">
-                    <i class="fas fa-truck"></i> Seleccionar
-                </a>
+    <div class="card mb-3">
+        <div class="card-header"><i class="fas fa-file-invoice mr-1"></i> Datos del ingreso</div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 form-group">
+                    <label for="fecha_ingreso">Fecha</label>
+                    <input required type="date" class="form-control" name="fecha_ingreso" id="fecha_ingreso" value="{{ HOY|date:'Y-m-d' }}">
+                </div>
+                <div class="col-md-6 form-group">
+                    <label for="proveedor_nombre">Proveedor</label>
+                    <input type="hidden" name="id_proveedor" id="id_proveedor" value="" readonly>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="proveedor_nombre" name="proveedor_nombre" placeholder="Seleccione un proveedor" readonly>
+                        <div class="input-group-append">
+                            <a class="btn btn-primary" href="#ProveedoresModal" data-toggle="modal">
+                                <i class="fas fa-truck"></i> Seleccionar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 form-group">
+                    <label for="desglosar">IVA</label>
+                    <div class="iva-switch">
+                        <input type="checkbox" name="desglosar" id="desglosar" class="big-checkbox">
+                        <label for="desglosar" class="mb-0 font-weight-normal">Discriminar IVA (19%)</label>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<div class="row mt-4">
-    <div class="col-md-12 pb-2 mb-2">
-        <div class="input-group">
-            <div class="input-group-prepend pr-2">
-                <h6 class="mt-2">Producto:</h6>
-            </div>
-            <!-- ID oculto -->
+    <div class="card mb-3">
+        <div class="card-header"><i class="fas fa-boxes mr-1"></i> Productos</div>
+        <div class="card-body">
             <input type="hidden" name="id_producto" id="id_producto" value="" readonly>
-            <!-- Nombre del producto (no escribible) -->
-            <input type="text" class="form-control border border-dark text-white bg-secondary"
-                   id="producto_nombre" name="producto_nombre" placeholder="Seleccione un producto" readonly>
-            <div class="input-group-append">
-                <a class="btn btn-primary border border-dark" href="#ProductosModal" data-toggle="modal">
-                    <i class="fas fa-list"></i> Lista
-                </a>
+            <div class="input-group mb-3">
+                <input type="text" class="form-control" id="producto_nombre" name="producto_nombre" placeholder="Seleccione un producto" readonly>
+                <div class="input-group-append">
+                    <a class="btn btn-primary" href="#ProductosModal" data-toggle="modal">
+                        <i class="fas fa-plus"></i> Agregar producto
+                    </a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover" id="tablaProductosSeleccionados">
+                    <thead class="bg-lila text-white">
+                        <tr>
+                            <th>Quitar</th>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Costo unitario</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-7 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-comment-alt mr-1"></i> Comentarios</div>
+                <div class="card-body">
+                    <textarea class="form-control" id="comentarios" name="comentarios" rows="3" placeholder="Observaciones sobre este ingreso (opcional)"></textarea>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div class="resumen-total text-right">
+                        <h5 class="text-primary font-weight-bold" id="subtotal" style="display: none;">Subtotal: $0,00</h5>
+                        <h5 class="text-info font-weight-bold" id="iva" style="display: none;">IVA (19%): $0,00</h5>
+                        <h4 class="text-dark font-weight-bold" id="total">Total: $0,00</h4>
+                    </div>
+                    <button onclick="guardarIngreso()" class="btn btn-success btn-lg btn-block mt-3">
+                        <i class="fas fa-save"></i> Guardar ingreso
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 </div>
-
-
-<div class="row mt-4">
-    <div class="col-md-12" style="overflow:scroll">
-        <table class="table table-secondary" id="tablaProductosSeleccionados">
-            <thead>
-                <tr>
-                    <th>Quitar</th>
-                    <th>Producto</th>
-                    <th>Cantidad</th>
-                    <th>Costo Unitario $</th>
-                    <th>Subtotal $</th>
-                </tr>
-            </thead>
-            <tbody class="text-dark">
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="row mt-3">
-    <div class="col-11 text-right">
-        <h5 class="text-primary font-weight-bold" id="subtotal" style="display: none;"> Subtotal: $0.00 </h5>
-        <h5 class="text-info font-weight-bold" id="iva" style="display: none;"> IVA (19%): $0.00 </h5>
-        <h4 class="text-success font-weight-bold" id="total"> Total: $0.00 </h4>
-    </div>
-</div>
-
-<div class="row mt-3">
-    <div class="col-md-12">
-        <label for="comentarios" class="font-weight-bold">Comentarios:</label>
-        <textarea class="form-control border border-dark bg-secondary text-white" id="comentarios" name="comentarios" rows="3" placeholder="Observaciones sobre este ingreso..."></textarea>
-    </div>
-</div>
-
-<div class="row text-center mt-4">
-    <div class="col-12">
-        <button onclick="guardarIngreso()" class="btn btn-success btn-lg btn-block">
-            <i class="fas fa-save"></i> Guardar Ingreso
-        </button>
-    </div>
-</div>
-
 <script>
     var tablaProductosSeleccionados;
     // Objeto para manejar los ingresos
@@ -215,9 +218,9 @@
 
                 document.getElementById("subtotal").style.display = "block";
                 document.getElementById("iva").style.display = "block";
-                document.getElementById("subtotal").innerHTML = "Subtotal: $" + parseFloat(this.items.subtotal).toFixed(2);
-                document.getElementById("iva").innerHTML = "IVA (19%): $" + parseFloat(this.items.iva).toFixed(2);
-                document.getElementById("total").innerHTML = "Total: $" + parseFloat(this.items.total).toFixed(2);
+                document.getElementById("subtotal").innerHTML = "Subtotal: " + formatoMoneda(this.items.subtotal);
+                document.getElementById("iva").innerHTML = "IVA (19%): " + formatoMoneda(this.items.iva);
+                document.getElementById("total").innerHTML = "Total: " + formatoMoneda(this.items.total);
             } else {
                 this.items.subtotal = 0.00;
                 this.items.iva = 0.00;
@@ -225,11 +228,13 @@
 
                 document.getElementById("subtotal").style.display = "none";
                 document.getElementById("iva").style.display = "none";
-                document.getElementById("total").innerHTML = "Total: $" + parseFloat(this.items.total).toFixed(2);
+                document.getElementById("total").innerHTML = "Total: " + formatoMoneda(this.items.total);
             }
         },
         listar: function() {
             tablaProductosSeleccionados = $('#tablaProductosSeleccionados').DataTable({
+                // Es un carrito: sin paginación, buscador ni orden, que solo estorban
+                paging: false, searching: false, info: false, ordering: false,
                 data: this.items.productos,
                 columns: [
                     {"data": "id"},
@@ -262,7 +267,7 @@
                     targets: [4],
                     class: "text-center",
                     render: function(data, type, row) {
-                        return "$" + parseFloat(data).toFixed(2);
+                        return formatoMoneda(data);
                     }
                 }],
                 destroy: true,

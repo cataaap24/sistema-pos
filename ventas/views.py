@@ -6,6 +6,7 @@ from .models import Cliente, Producto, Egreso, ProductosEgreso, Proveedor, Ingre
 from django.views.generic import ListView
 from django.http import JsonResponse, HttpResponse, Http404
 from django.views.decorators.csrf import ensure_csrf_cookie
+from .templatetags.formato import moneda
 from django.template.loader import get_template
 from django.conf import settings
 from datetime import datetime
@@ -816,6 +817,10 @@ class add_venta(ListView):
         context['metodos_pago'] = MetodoPago.objects.all()  # Todos los métodos de pago
         context['add_cliente_form'] = AddClienteForm()  # Nuevo formulario de cliente
         context['empresa'] = EMPRESA_CONFIG
+        context['HOY'] = timezone.localdate()  # Fecha por defecto del formulario
+        # Cliente por defecto: el mismo id que el formulario envía si no se elige otro,
+        # para que el nombre que se ve coincida con el cliente que se guarda
+        context['cliente'] = Cliente.objects.filter(pk=1).first()
         return context
 
 def delete_venta_view(request):
@@ -1246,7 +1251,7 @@ class add_ingreso(ListView):
         # CONSULTA: Obtener todos los proveedores para el dropdown
         # SQL: SELECT * FROM proveedor ORDER BY nombre_proveedor;
         context['proveedores_lista'] = Proveedor.objects.all()  # Todos los proveedores
-        context['HOY'] = datetime.now().date()  # Fecha actual para formulario
+        context['HOY'] = timezone.localdate()  # Fecha actual (zona horaria del proyecto)
         return context
  
 def delete_ingreso_view(request):
@@ -1922,9 +1927,9 @@ def exportar_reporte_pdf(request):
     elements.append(Paragraph('Resumen General', styles['Heading2']))
     resumen_data = [
         ['Concepto', 'Monto'],
-        ['Subtotal Total', f"${resumen['total_subtotal'] or 0:,.2f}"],
-        ['IVA Total', f"${resumen['total_iva'] or 0:,.2f}"],
-        ['Total General', f"${resumen['total_vendido'] or 0:,.2f}"],
+        ['Subtotal Total', f"{moneda(resumen['total_subtotal'] or 0)}"],
+        ['IVA Total', f"{moneda(resumen['total_iva'] or 0)}"],
+        ['Total General', f"{moneda(resumen['total_vendido'] or 0)}"],
         ['Productos Vendidos', f"{resumen['cantidad_productos'] or 0}"],
         ['Número de Ventas', f"{resumen['numero_ventas'] or 0}"]
     ]
@@ -1954,9 +1959,9 @@ def exportar_reporte_pdf(request):
         data.append([
             venta['producto__nombre'],
             str(venta['cantidad_vendida'] or 0),
-            f"${(venta['subtotal_vendido'] or 0):,.2f}",
-            f"${(venta['iva_vendido'] or 0):,.2f}",
-            f"${(venta['total_vendido'] or 0):,.2f}"
+            f"{moneda((venta['subtotal_vendido'] or 0))}",
+            f"{moneda((venta['iva_vendido'] or 0))}",
+            f"{moneda((venta['total_vendido'] or 0))}"
         ])
     
     # Si no hay datos, agregar mensaje
@@ -2254,7 +2259,7 @@ def generar_recomendaciones_marketing():
         for i, prod in enumerate(top_productos, 1):
             respuesta += f"{i}. {prod['producto__nombre']}\n"
             respuesta += f"   • Vendidos: {prod['total_vendido']} unidades\n"
-            respuesta += f"   • Ingresos: ${prod['ingresos']:,.2f}\n"
+            respuesta += f"   • Ingresos: {moneda(prod['ingresos'])}\n"
         
         # Estrategias generales
         respuesta += "\n🚀 ESTRATEGIAS RECOMENDADAS:\n"
@@ -2330,10 +2335,10 @@ def generar_comparacion_ventas():
         
         respuesta = "📊 COMPARACIÓN DE VENTAS MENSUALES\n\n"
         respuesta += f"📅 Mes Actual ({inicio_mes_actual.strftime('%B')} - parcial):\n"
-        respuesta += f"   💰 ${total_actual:,.2f} en {ventas_mes_actual['transacciones'] or 0} transacciones\n\n"
+        respuesta += f"   💰 {moneda(total_actual)} en {ventas_mes_actual['transacciones'] or 0} transacciones\n\n"
         
         respuesta += f"📅 Mes Anterior ({inicio_mes_anterior.strftime('%B')}):\n"
-        respuesta += f"   💰 ${total_anterior:,.2f} en {ventas_mes_anterior['transacciones'] or 0} transacciones\n\n"
+        respuesta += f"   💰 {moneda(total_anterior)} en {ventas_mes_anterior['transacciones'] or 0} transacciones\n\n"
         
         respuesta += f"📈 VARIACIÓN: {variacion:+.1f}%\n"
         # Análisis basado en la variación        
@@ -2459,7 +2464,7 @@ def obtener_productos_mas_vendidos():
     for i, prod in enumerate(top_productos, 1):
         respuesta += f"{i}. {prod['producto__nombre']}\n"
         respuesta += f"   • Unidades: {prod['total_vendido']}\n"
-        respuesta += f"   • Ingresos: ${prod['ingresos']:,.2f}\n\n"
+        respuesta += f"   • Ingresos: {moneda(prod['ingresos'])}\n\n"
     
     return respuesta
 
@@ -2520,9 +2525,9 @@ def obtener_ventas_hoy():
     promedio = ventas_hoy['total'] / ventas_hoy['cantidad']
     
     respuesta = f"📊 Ventas de Hoy ({hoy.strftime('%d/%m/%Y')}):\n\n"
-    respuesta += f"💰 Total vendido: ${ventas_hoy['total']:,.2f}\n"
+    respuesta += f"💰 Total vendido: {moneda(ventas_hoy['total'])}\n"
     respuesta += f"🛒 Transacciones: {ventas_hoy['cantidad']}\n"
-    respuesta += f"📈 Ticket promedio: ${promedio:,.2f}\n\n"
+    respuesta += f"📈 Ticket promedio: {moneda(promedio)}\n\n"
     
     # Comparar con promedio del mes para contexto
     hace_30_dias = hoy - timedelta(days=30)
@@ -2566,13 +2571,13 @@ def obtener_total_ventas():
     )
     
     respuesta = "💰 Resumen de Ventas (últimos 30 días):\n\n"
-    respuesta += f"💵 Total vendido: ${ventas['total'] or 0:,.2f}\n"
+    respuesta += f"💵 Total vendido: {moneda(ventas['total'] or 0)}\n"
     respuesta += f"🛒 Transacciones: {ventas['cantidad'] or 0}\n"
     respuesta += f"📦 Productos vendidos: {ventas['productos'] or 0} unidades\n"
     
     if ventas['cantidad'] and ventas['cantidad'] > 0:
         promedio_dia = ventas['total'] / 30
-        respuesta += f"📊 Promedio diario: ${promedio_dia:,.2f}\n"
+        respuesta += f"📊 Promedio diario: {moneda(promedio_dia)}\n"
     
     return respuesta
 
@@ -2613,7 +2618,7 @@ def obtener_mejores_clientes():
     for i, cliente in enumerate(top_clientes, 1):
         medalla = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else "⭐"
         respuesta += f"{medalla} {cliente['cliente__nombre']}\n"
-        respuesta += f"   💰 Total gastado: ${cliente['total_gastado']:,.2f}\n"
+        respuesta += f"   💰 Total gastado: {moneda(cliente['total_gastado'])}\n"
         respuesta += f"   🛍️ Compras: {cliente['num_compras']}\n"
         respuesta += f"   📧 {cliente['cliente__email']}\n\n"
     
@@ -2649,9 +2654,9 @@ def calcular_margen_utilidad():
     
     respuesta = "💰 Análisis de Rentabilidad:\n\n"
     respuesta += f"📊 Margen de utilidad: {margen:.1f}%\n"
-    respuesta += f"💵 Costo de inventario: ${total_costo:,.2f}\n"
-    respuesta += f"💎 Valor de venta: ${total_valor_venta:,.2f}\n"
-    respuesta += f"✨ Utilidad potencial: ${utilidad_potencial:,.2f}\n\n"
+    respuesta += f"💵 Costo de inventario: {moneda(total_costo)}\n"
+    respuesta += f"💎 Valor de venta: {moneda(total_valor_venta)}\n"
+    respuesta += f"✨ Utilidad potencial: {moneda(utilidad_potencial)}\n\n"
     
     if margen < 20:
         respuesta += "⚠️ Alerta: Margen bajo. Considera ajustar precios."
@@ -2684,7 +2689,7 @@ def obtener_total_inventario():
     respuesta = "📦 Estado del Inventario:\n\n"
     respuesta += f"🏷️ Productos diferentes: {total_productos}\n"
     respuesta += f"📊 Unidades en stock: {total_stock}\n"
-    respuesta += f"💰 Valor total: ${valor_inventario:,.2f}\n"
+    respuesta += f"💰 Valor total: {moneda(valor_inventario)}\n"
     respuesta += f"⚠️ Sin stock: {productos_sin_stock}\n\n"
     
     if productos_sin_stock > 0:
@@ -2796,9 +2801,9 @@ def predecir_ventas_ml(periodo=7):
         ultimos_3_dias = y_np[-3:] if len(y_np) >= 3 else y_np
         promedio_reciente = float(np.mean(ultimos_3_dias))
         
-        logger.debug(f"📊 Total histórico (últimos 30d): ${total_historico:,.2f}")
-        logger.debug(f"📊 Promedio por día vendido: ${promedio_dia_historico:,.2f}")
-        logger.debug(f"📊 Promedio últimos 3 días: ${promedio_reciente:,.2f}")
+        logger.debug(f"📊 Total histórico (últimos 30d): {moneda(total_historico)}")
+        logger.debug(f"📊 Promedio por día vendido: {moneda(promedio_dia_historico)}")
+        logger.debug(f"📊 Promedio últimos 3 días: {moneda(promedio_reciente)}")
         
         # PASO 5: Entrenar modelo de regresión lineal
         modelo = LinearRegression()
@@ -2844,14 +2849,14 @@ def predecir_ventas_ml(periodo=7):
             monto = max(float(prediccion), 0) # Asegurar monto no negativo
             total_predicho += monto
             
-            respuesta += f"📅 {dia} {fecha_pred.strftime('%d/%m')}: ${monto:,.2f}\n"
+            respuesta += f"📅 {dia} {fecha_pred.strftime('%d/%m')}: {moneda(monto)}\n"
         
         # PASO 8: Métricas claras
         promedio_predicho = total_predicho / periodo
         
-        respuesta += f"\n💰 TOTAL ESTIMADO SEMANA: ${total_predicho:,.2f}\n"
-        respuesta += f"📊 PROMEDIO DIARIO ESTIMADO: ${promedio_predicho:,.2f}\n"
-        respuesta += f"📈 PROMEDIO ÚLTIMOS 3 DÍAS: ${promedio_reciente:,.2f}\n"
+        respuesta += f"\n💰 TOTAL ESTIMADO SEMANA: {moneda(total_predicho)}\n"
+        respuesta += f"📊 PROMEDIO DIARIO ESTIMADO: {moneda(promedio_predicho)}\n"
+        respuesta += f"📈 PROMEDIO ÚLTIMOS 3 DÍAS: {moneda(promedio_reciente)}\n"
         
         # Comparación con datos recientes
         diferencia = promedio_predicho - promedio_reciente

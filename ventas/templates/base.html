@@ -21,6 +21,15 @@
   <link rel="stylesheet" type="text/css"
     href="{% static 'index/DataTables/Buttons-2.0.1/css/buttons.dataTables.min.css' %}">
 
+  <script>
+    // Formato de moneda único para toda la app (igual al filtro |moneda de Django): $1.072.016,86
+    function formatoMoneda(valor, decimales = 2) {
+      const n = parseFloat(valor) || 0;
+      return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-CO', {
+        minimumFractionDigits: decimales, maximumFractionDigits: decimales
+      });
+    }
+  </script>
   <script type="text/javascript" charset="utf8" src="{% static 'index/js/jquery.js' %}"></script>
   <link rel="stylesheet" href="{% static 'jquery-ui/jquery-ui.min.css' %}">
   <script src="{% static 'jquery-ui/jquery-ui.min.js' %}"></script>

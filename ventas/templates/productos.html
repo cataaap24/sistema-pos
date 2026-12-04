@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load formato %}
 
 {% load static %}
 {% load widget_tweaks %}
@@ -118,8 +119,8 @@
                         <th>Nombre</th>
                         <th>Tipo</th>
                         <th>Descripción</th>
-                        <th>Costo $</th>
-                        <th>Precio $</th>
+                        <th>Costo</th>
+                        <th>Precio</th>
                         <th>Stock</th>
                         <th>Imagen</th>
                         <th>Opciones</th>
@@ -138,12 +139,25 @@
                           {% endif %}
                         </td>
                         <td>{{ i.descripcion }}</td>
-                        <td>{{ i.costo }}</td>
-                        <td>{{ i.precio }}</td>
-                        <td>{{ i.stock }}</td>
-                        <td>
+                        <td class="text-right" data-order="{{ i.costo }}">{{ i.costo|moneda:0 }}</td>
+                        <td class="text-right" data-order="{{ i.precio }}">{{ i.precio|moneda:0 }}</td>
+                        <td class="text-center" data-order="{{ i.stock }}">
+                            {# Mismo umbral que el dashboard: 10 o menos es stock bajo #}
+                            {% if i.stock <= 10 %}
+                                <span class="badge badge-danger" title="Stock bajo">{{ i.stock }}</span>
+                            {% else %}
+                                {{ i.stock }}
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
                             {% if i.imagen %}
-                                <img src="{{ i.imagen.url }}" alt="{{ i.nombre }}" width="100" height="100">
+                                <img src="{{ i.imagen.url }}" alt="{{ i.nombre }}" class="rounded"
+                                     style="width: 48px; height: 48px; object-fit: cover;">
+                            {% else %}
+                                <span class="d-inline-flex align-items-center justify-content-center rounded"
+                                      style="width: 48px; height: 48px; background-color: #f0e6f5;" title="Sin imagen">
+                                    <i class="fas fa-box text-muted"></i>
+                                </span>
                             {% endif %}
                         </td>
                         <td>

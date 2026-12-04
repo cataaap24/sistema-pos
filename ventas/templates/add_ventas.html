@@ -3,6 +3,7 @@
 {% load static %}
 {% load widget_tweaks %} <!-- Para personalizar formularios -->
 {% load humanize %}
+{% load formato %}
 
 {% block content %}
 
@@ -20,7 +21,7 @@
                             <th># ID</th>
                             <th>Nombre</th>
                             <th>Tipo</th>
-                            <th>Precio $</th>
+                            <th>Precio</th>
                             <th>Agregar</th>
                         </tr>
                     </thead>
@@ -48,7 +49,7 @@
                                   N/A
                                 {% endif %}
                             </td>
-                            <td>$ {{ i.precio }}</td>
+                            <td>{{ i.precio|moneda:0 }}</td>
                             <td>
                                 <button onclick="addProductList('{{ i.id }}', '{{ i.nombre }}','{{ i.precio }}')"
                                     class="btn btn-success" data-dismiss="modal" type="button">
@@ -234,104 +235,116 @@
     </div>
 </div>
 
-<div class="row mt-5">
-    <div class="col-4">
-        <div class="input-group">
-            <div class="input-group-append pr-1">
-                <h6>Fecha: </h6>
-            </div>
-            <input required type="date" class="form-control border border-dark bg-lila-light text-dark" name="fecha"
-                id="fecha" value="{{ HOY }}">
+<style>
+    /* Formulario de nueva venta: secciones claras, etiquetas arriba y resumen a la derecha */
+    .form-pos .card { border: none; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.06); }
+    .form-pos .card-header { background: transparent; border-bottom: 1px solid #eee; font-weight: 600; }
+    .form-pos label { font-weight: 600; color: #3d2a4f; margin-bottom: .35rem; }
+    .form-pos .resumen-total { background: #f6f0fb; border-radius: 12px; padding: 1rem 1.25rem; }
+    .form-pos .resumen-total h5, .form-pos .resumen-total h4 { margin: .15rem 0; }
+    .form-pos .iva-switch { display: flex; align-items: center; gap: .6rem; height: calc(2.25rem + 2px); }
+</style>
+<div class="form-pos">
+    <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
+        <div>
+            <h3 class="mb-0">Nueva venta <i class="fas fa-cash-register"></i></h3>
+            <small class="text-muted">Elige el cliente, agrega productos y confirma el pago</small>
         </div>
+        <a href="{% url 'ventas' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Volver a ventas</a>
     </div>
-    <div class="col-4">
-        <div class="input-group">
-            <div class="input-group-text bg-lila-light">
-                <h6 class="text-dark mb-0 mr-2">¿Discriminar IVA?:</h6>
-            </div>
-            <div class="form-control bg-lila-light border-dark d-flex align-items-center justify-content-center">
-                <input type="checkbox" name="desglosar" id="desglosar" class="big-checkbox">
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row mt-5">
-    <div class="col-12">
-        <div class="input-group" id="div-cliente">
-            <div class="input-group-append pr-1">
-                <h6>Cliente: </h6><input type="hidden" name="id_cliente" id="id_cliente" value="1" readonly>
-            </div>
-            <input type="text" class="form-control border border-dark bg-lila-light text-dark"
-                value="{{ cliente.nombre }}" id="cliente" name="cliente" readonly>
-            <div class="input-group-append">
-                <a class="btn btn-primary" href="#ClientesModal" data-toggle="modal" data-dismiss="modal">
-                    <i class="fas fa-user-edit"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row mt-5">
-    <div class="col-md-12 pb-2 mb-2">
-        <div class="input-group">
-            <div class="input-group-append mr-2">
-                Agregar producto:
-            </div>
-            <!-- Campo solo para mostrar el producto seleccionado -->
-            <input type="text" class="form-control border border-dark" 
-                   placeholder="Seleccione un producto de la lista" 
-                   id="producto_seleccionado" name="producto_seleccionado" 
-                   readonly>
-            <div class="input-group-append">
-                <a class="btn btn-primary ml-2 border border-dark" href="#MaterialesModal" data-toggle="modal">
-                    <i class="nav-icon fas fa-boxes"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
 
-<div class="row mt-5">
-    <link rel="stylesheet" href="{% static 'index/css/b4.css' %}">
-    <script src="{% static 'index/js/b4.js' %}"></script>
-    <div class="col-md-12" style="overflow:scroll">
-        <table class="table table-hover" id="tableproductos">
-            <thead class="bg-lila text-white">
-                <tr>
-                    <th>Quitar</th>
-                    <th>Nombre</th>
-                    <th>Cantidad</th>
-                    <th>Precio {{ empresa.moneda }}</th>
-                    <th>Subtotal {{ empresa.moneda }}</th>
-                </tr>
-            </thead>
-            <tbody class="text-dark">
-            </tbody>
-        </table>
+    <div class="card mb-3">
+        <div class="card-header"><i class="fas fa-file-invoice mr-1"></i> Datos de la venta</div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 form-group">
+                    <label for="fecha">Fecha</label>
+                    <input required type="date" class="form-control" name="fecha" id="fecha" value="{{ HOY|date:'Y-m-d' }}">
+                </div>
+                <div class="col-md-6 form-group" id="div-cliente">
+                    <label for="cliente">Cliente</label>
+                    <input type="hidden" name="id_cliente" id="id_cliente" value="{{ cliente.id|default:1 }}" readonly>
+                    <div class="input-group">
+                        <input type="text" class="form-control" value="{{ cliente.nombre }}" id="cliente" name="cliente"
+                               placeholder="Seleccione un cliente" readonly>
+                        <div class="input-group-append">
+                            <a class="btn btn-primary" href="#ClientesModal" data-toggle="modal" data-dismiss="modal">
+                                <i class="fas fa-user-edit"></i> Cambiar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 form-group">
+                    <label for="desglosar">IVA</label>
+                    <div class="iva-switch">
+                        <input type="checkbox" name="desglosar" id="desglosar" class="big-checkbox">
+                        <label for="desglosar" class="mb-0 font-weight-normal">Discriminar IVA (19%)</label>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
-<div class="row mt-3">
-    <div class="col-11 text-right">
-        <h5 class="text-primary font-weight-bold" id="subtotal" style="display: none;"> Subtotal: $0.00 </h5>
-        <h5 class="text-info font-weight-bold" id="iva" style="display: none;"> IVA (19%): $0.00 </h5>
-        <h5 class="text-danger font-weight-bold" id="total"> Total: $0.00 </h5>
-    </div>
-</div>
-<div class="row text-center mt-4">
-    <div class="col-12">
-        <button data-toggle="modal" href="#ConfirmacionModal" class="btn btn-success btn-block">Agregar Venta <i
-                class="fas fa-money-bill"></i></button>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-12">
-        <label for="comentarios" class="form-control bg-lila text-white">Comentarios: </label>
-        <textarea class="form-control border border-dark bg-lila-light text-dark" id="comentarios"
-            name="comentarios" rows="2" cols="6"></textarea>
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-boxes mr-1"></i> Productos</span>
+        </div>
+        <div class="card-body">
+            <div class="input-group mb-3">
+                <input type="text" class="form-control" placeholder="Seleccione un producto de la lista"
+                       id="producto_seleccionado" name="producto_seleccionado" readonly>
+                <div class="input-group-append">
+                    <a class="btn btn-primary" href="#MaterialesModal" data-toggle="modal">
+                        <i class="fas fa-plus"></i> Agregar producto
+                    </a>
+                </div>
+            </div>
+            <link rel="stylesheet" href="{% static 'index/css/b4.css' %}">
+            <script src="{% static 'index/js/b4.js' %}"></script>
+            <div class="table-responsive">
+                <table class="table table-hover" id="tableproductos">
+                    <thead class="bg-lila text-white">
+                        <tr>
+                            <th>Quitar</th>
+                            <th>Nombre</th>
+                            <th>Cantidad</th>
+                            <th>Precio</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-7 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-comment-alt mr-1"></i> Comentarios</div>
+                <div class="card-body">
+                    <textarea class="form-control" id="comentarios" name="comentarios" rows="3"
+                              placeholder="Observaciones de la venta (opcional)"></textarea>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div class="resumen-total text-right">
+                        <h5 class="text-primary font-weight-bold" id="subtotal" style="display: none;">Subtotal: $0,00</h5>
+                        <h5 class="text-info font-weight-bold" id="iva" style="display: none;">IVA (19%): $0,00</h5>
+                        <h4 class="text-dark font-weight-bold" id="total">Total: $0,00</h4>
+                    </div>
+                    <button data-toggle="modal" href="#ConfirmacionModal" class="btn btn-success btn-lg btn-block mt-3">
+                        <i class="fas fa-money-bill"></i> Confirmar venta
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-
 <script>
   var tableproductos;
   // Objeto para el manejo de productos
@@ -358,19 +371,21 @@
               document.getElementById("subtotal").style.display = "block";
               document.getElementById("iva").style.display = "block";
                // Formatear con símbolo de dólar 
-              document.getElementById("subtotal").innerHTML = "Subtotal " + parseFloat(this.items.subtotal).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-              document.getElementById("iva").innerHTML = "IVA (19%) " + parseFloat(this.items.iva).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-              document.getElementById("total").innerHTML = "Total " + parseFloat(this.items.total).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+              document.getElementById("subtotal").innerHTML = "Subtotal: " + formatoMoneda(this.items.subtotal);
+              document.getElementById("iva").innerHTML = "IVA (19%): " + formatoMoneda(this.items.iva);
+              document.getElementById("total").innerHTML = "Total: " + formatoMoneda(this.items.total);
           } else {
               document.getElementById("subtotal").style.display = "none";
               document.getElementById("iva").style.display = "none";
               this.items.total = parseFloat(calculatedtotal);
                // Formatear con variable empresa.moneda de Django
-              document.getElementById("total").innerHTML = "Total {{ empresa.moneda }}" + parseFloat(this.items.total).toFixed(2);
+              document.getElementById("total").innerHTML = "Total: " + formatoMoneda(this.items.total);
           }
       },
       list: function () {
           tableproductos = $('#tableproductos').DataTable({
+              // Es un carrito: sin paginación, buscador ni orden, que solo estorban
+              paging: false, searching: false, info: false, ordering: false,
               data: this.items.productos, // Fuente de datos
               columns: [
                   { "data": "id" },
@@ -407,7 +422,7 @@
                       targets: [4],
                       class: "text-center",
                       render: function (data, type, row) {
-                          return "{{ empresa.moneda }}" + parseFloat(data).toFixed(2);
+                          return formatoMoneda(data);
                       }
                   },
               ],
@@ -580,26 +595,26 @@
     
     let cambioElement = document.getElementById("cambio_devolver");
     if (cambio < 0) {
-        cambioElement.value = "Falta: $" + Math.abs(cambio).toFixed(2);
+        cambioElement.value = "Falta: " + formatoMoneda(Math.abs(cambio));
         cambioElement.className = "form-control text-center font-weight-bold text-danger";
     } else {
-        cambioElement.value = "$" + cambio.toFixed(2);
+        cambioElement.value = formatoMoneda(cambio);
         cambioElement.className = "form-control text-center font-weight-bold text-success";
     }
 }
 
 // Función para abrir la calculadora
 function abrirCalculadora() {
-    document.getElementById("monto_total_calc").value = "$" + parseFloat(verts.items.total).toFixed(2);
+    document.getElementById("monto_total_calc").value = formatoMoneda(verts.items.total);
     document.getElementById("efectivo_recibido").value = "";
-    document.getElementById("cambio_devolver").value = "$0.00";
+    document.getElementById("cambio_devolver").value = "$0,00";
     $('#CalculadoraModal').modal('show');
 }
 
 // Función para limpiar la calculadora
 function limpiarCalculadora() {
     document.getElementById("efectivo_recibido").value = "";
-    document.getElementById("cambio_devolver").value = "$0.00";
+    document.getElementById("cambio_devolver").value = "$0,00";
     document.getElementById("cambio_devolver").className = "form-control text-center font-weight-bold text-success";
 }
 

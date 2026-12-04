@@ -73,11 +73,17 @@
     .metric-icon.info { background: var(--info-gradient); }
 
     .metric-value {
-        font-size: 2.5rem;
+        /* Se adapta al ancho de la tarjeta para que cifras grandes no se monten sobre el ícono */
+        font-size: clamp(1.4rem, 1.1rem + 0.9vw, 2.2rem);
         font-weight: 700;
         color: #2d3436;
         margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
+    .metric-card .card-body > .d-flex > div:first-child { min-width: 0; }
+    .metric-icon { flex-shrink: 0; margin-left: 0.75rem; }
 
     .metric-label {
         color: #636e72;
@@ -549,10 +555,9 @@
             const element = document.getElementById(elementId);
             if (element) {
                 if (isCurrency) {
-                    element.textContent = '$' + (value || 0).toLocaleString('es-CO', { 
-                        minimumFractionDigits: 2, 
-                        maximumFractionDigits: 2 
-                    });
+                    // En las tarjetas se muestran pesos sin centavos; el valor exacto queda en el tooltip
+                    element.textContent = formatoMoneda(value, 0);
+                    element.title = formatoMoneda(value);
                 } else {
                     element.textContent = value;
                 }
@@ -580,10 +585,8 @@
         const gananciasEl = document.getElementById('gananciasTotales');
         if (gananciasEl) {
             const ganancias = data.ganancias || 0;
-            gananciasEl.textContent = '$' + ganancias.toLocaleString('es-CO', { 
-                minimumFractionDigits: 2, 
-                maximumFractionDigits: 2 
-            });
+            gananciasEl.textContent = formatoMoneda(ganancias, 0);
+            gananciasEl.title = formatoMoneda(ganancias);
             gananciasEl.style.color = ganancias >= 0 ? 'green' : 'red';
         }
 
@@ -687,7 +690,7 @@
                         beginAtZero: true,
                         ticks: {
                             callback: function(value) {
-                                return '$' + value.toLocaleString();
+                                return formatoMoneda(value, 0);
                             }
                         }
                     }
@@ -790,7 +793,7 @@
                         beginAtZero: true,
                         ticks: {
                             callback: function(value) {
-                                return '$' + value.toLocaleString();
+                                return formatoMoneda(value, 0);
                             }
                         },
                         grid: {

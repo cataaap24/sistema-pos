@@ -6,7 +6,7 @@ Sistema de punto de venta hecho con Django para gestionar ventas, compras (ingre
 
 - Ventas con generación de ticket en PDF
 - Ingresos de mercancía (compras a proveedores)
-- Gestión de productos, clientes y proveedores
+- Gestión de productos, clientes y proveedores, con alerta visual de stock bajo
 - Dashboard con indicadores de ventas, compras, inventario y stock bajo
 - Reportes de ventas por rango de fechas, exportables a Excel y PDF
 - Inicio de sesión con PIN enviado por correo y pregunta de seguridad tras varios intentos fallidos
@@ -29,6 +29,8 @@ Acceso con usuario y contraseña, verificación con PIN enviado por correo y pre
 ![Inicio de sesión](docs/capturas/01-login.png)
 
 ### Ventas e ingresos
+
+El historial muestra primero las ventas más recientes. Al registrar una venta, la fecha de hoy y el cliente por defecto ya vienen cargados, y el total se recalcula al agregar productos o discriminar el IVA.
 
 | Historial de ventas | Registro de una venta |
 |---|---|

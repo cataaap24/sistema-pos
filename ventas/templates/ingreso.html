@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load formato %}
 {% load static %}
 
 {% block content %}
@@ -120,7 +121,7 @@
                                     <div class="card-body bg-light">
                                         <div class="text-right">
                                             <h4 class="text-success">
-                                                <strong>Total General: $<span id="detalle-total">0.00</span></strong>
+                                                <strong>Total General: <span id="detalle-total">$0,00</span></strong>
                                             </div>
                                     </div>
                                 </div>
@@ -165,13 +166,13 @@
     <div class="row">
         <div class="col-md-12">
             <div class="card card-body" style="overflow:scroll">
-                <table class="table table-hover" id="myTable">
+                <table class="table table-hover" id="myTable" data-order='[[0, "desc"]]'>
                     <thead>
                         <tr>
                             <th>ID</th>
                             <th>Fecha Ingreso</th>
                             <th>Proveedor</th>
-                            <th>Total $</th>
+                            <th>Total</th>
                             <th>Comentarios</th>
                             <th>Opciones</th>
                         </tr>
@@ -182,7 +183,7 @@
                             <td>{{ingreso.id}}</td>
                             <td>{{ingreso.fecha_ingreso|date:"d/m/Y"}}</td>
                             <td>{{ingreso.proveedor.nombre_proveedor|default:"N/A"}}</td>
-                            <td>${{ingreso.total|floatformat:2}}</td>
+                            <td class="text-right" data-order="{{ ingreso.total }}">{{ ingreso.total|moneda }}</td>
                             <td>{{ingreso.comentarios|default:"-"|truncatechars:50}}</td>
 
                                                         <td>
@@ -265,7 +266,7 @@ function cargarDetallesEnModal(ingreso) {
     $('#detalle-fecha').text(ingreso.fecha_ingreso);
     $('#detalle-proveedor').text(ingreso.proveedor || 'N/A');
     $('#detalle-comentarios').text(ingreso.comentarios || 'Sin comentarios');
-    $('#detalle-total').text(parseFloat(ingreso.total).toFixed(2));
+    $('#detalle-total').text(formatoMoneda(ingreso.total));
     
     // Mostrar/ocultar columna de IVA según si está desglosado
     if (ingreso.desglosar) {
@@ -294,7 +295,7 @@ function cargarDetallesEnModal(ingreso) {
             
             // Si el ingreso desglosa IVA, mostramos la columna, sino la ocultamos
             let columnaIva = ingreso.desglosar ? 
-                `<td class="text-center">${iva.toFixed(2)}</td>` : '';
+                `<td class="text-center">${formatoMoneda(iva)}</td>` : '';
             
             let fila = `
                 <tr>
@@ -306,14 +307,14 @@ function cargarDetallesEnModal(ingreso) {
                         <span class="badge badge-info">${producto.cantidad}</span>
                     </td>
                     <td class="text-center">
-                        ${parseFloat(producto.costo_unitario).toFixed(2)}
+                        ${formatoMoneda(producto.costo_unitario)}
                     </td>
                     <td class="text-center">
-                        ${subtotal.toFixed(2)}
+                        ${formatoMoneda(subtotal)}
                     </td>
                     ${columnaIva}
                     <td class="text-center">
-                        <strong>${total.toFixed(2)}</strong>
+                        <strong>${formatoMoneda(total)}</strong>
                     </td>
                 </tr>
             `;
@@ -325,21 +326,21 @@ function cargarDetallesEnModal(ingreso) {
         let filaResumenIva = ingreso.desglosar ? 
             `<tr class="bg-light">
                 <td colspan="4" class="text-right"><strong>IVA:</strong></td>
-                <td class="text-center"><strong>${ivaGeneral.toFixed(2)}</strong></td>
+                <td class="text-center"><strong>${formatoMoneda(ivaGeneral)}</strong></td>
                 <td></td>
             </tr>` : '';
             
         $('#tabla-productos-detalle').append(`
             <tr class="bg-light border-top border-dark">
                 <td colspan="3" class="text-right"><strong>SUBTOTAL:</strong></td>
-                <td class="text-center"><strong>${subtotalGeneral.toFixed(2)}</strong></td>
+                <td class="text-center"><strong>${formatoMoneda(subtotalGeneral)}</strong></td>
                 <td colspan="${ingreso.desglosar ? 2 : 1}"></td>
             </tr>
             ${filaResumenIva}
             <tr class="bg-light border-top border-dark">
                 <td colspan="${colspanTotal}" class="text-right"><h5><strong>TOTAL GENERAL:</strong></h5></td>
                 <td class="text-center">
-                    <h5 class="text-success mb-0"><strong>${totalGeneral.toFixed(2)}</strong></h5>
+                    <h5 class="text-success mb-0"><strong>${formatoMoneda(totalGeneral)}</strong></h5>
                 </td>
             </tr>
         `);

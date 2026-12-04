@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load formato %}
 {% load static %}
 
 {% block content %}
@@ -109,19 +110,19 @@
         <div class="col-md-3">
             <div class="stats-card">
                 <div class="stats-label">Subtotal</div>
-                <div class="stats-number">${{ resumen.total_subtotal|default:0|floatformat:2 }}</div>
+                <div class="stats-number">{{ resumen.total_subtotal|default:0|moneda }}</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="stats-card" style="background: linear-gradient(135deg, #764ba2 0%, rgb(80, 8, 100) 100%);">
                 <div class="stats-label">IVA</div>
-                <div class="stats-number">${{ resumen.total_iva|default:0|floatformat:2 }}</div>
+                <div class="stats-number">{{ resumen.total_iva|default:0|moneda }}</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="stats-card" style="background: linear-gradient(135deg, rgb(80, 8, 100) 0%, rgb(51, 2, 64) 100%);">
                 <div class="stats-label">Total</div>
-                <div class="stats-number">${{ resumen.total_vendido|default:0|floatformat:2 }}</div>
+                <div class="stats-number">{{ resumen.total_vendido|default:0|moneda }}</div>
             </div>
         </div>
         <div class="col-md-3">
@@ -159,9 +160,9 @@
                         <td class="text-center">
                             <span class="badge bg-primary">{{ venta.cantidad_vendida }}</span>
                         </td>
-                        <td class="text-end">${{ venta.subtotal_vendido|floatformat:2 }}</td>
-                        <td class="text-end">${{ venta.iva_vendido|floatformat:2 }}</td>
-                        <td class="text-end fw-bold">${{ venta.total_vendido|floatformat:2 }}</td>
+                        <td class="text-end">{{ venta.subtotal_vendido|moneda }}</td>
+                        <td class="text-end">{{ venta.iva_vendido|moneda }}</td>
+                        <td class="text-end fw-bold">{{ venta.total_vendido|moneda }}</td>
                         <td class="text-center">{{ venta.numero_transacciones }}</td>
                     </tr>
                     {% empty %}
@@ -198,9 +199,9 @@
                         <td>{{ venta.egreso__fecha|date:"d/m/Y" }}</td>
                         <td class="text-center">{{ venta.cantidad }}</td>
                         <td class="text-center">{{ venta.num_ventas }}</td>
-                        <td class="text-end">${{ venta.subtotal|floatformat:2 }}</td>
-                        <td class="text-end">${{ venta.iva|floatformat:2 }}</td>
-                        <td class="text-end fw-bold">${{ venta.total|floatformat:2 }}</td>
+                        <td class="text-end">{{ venta.subtotal|moneda }}</td>
+                        <td class="text-end">{{ venta.iva|moneda }}</td>
+                        <td class="text-end fw-bold">{{ venta.total|moneda }}</td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -235,9 +236,9 @@
                     <tr>
                         <td>{{ metodo.metodo_pago__nombre|default:"Sin especificar" }}</td>
                         <td class="text-center">{{ metodo.cantidad }}</td>
-                        <td class="text-end">${{ metodo.subtotal|floatformat:2 }}</td>
-                        <td class="text-end">${{ metodo.iva|floatformat:2 }}</td>
-                        <td class="text-end fw-bold">${{ metodo.total|floatformat:2 }}</td>
+                        <td class="text-end">{{ metodo.subtotal|moneda }}</td>
+                        <td class="text-end">{{ metodo.iva|moneda }}</td>
+                        <td class="text-end fw-bold">{{ metodo.total|moneda }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
