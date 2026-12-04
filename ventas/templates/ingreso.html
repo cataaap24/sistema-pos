@@ -1,0 +1,437 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div>
+    <!-- Modal Eliminar Ingreso -->
+    <div id="EliminarIngresoModal" class="modal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger">
+                    <h5 class="modal-title text-white">Eliminar Ingreso</h5>
+                </div>
+                <div class="modal-body bg-dark text-white">
+                    <p>¿Estás seguro de eliminar este ingreso?</p>
+                    <small class="text-warning">Nota: Esto reducirá el stock de los productos incluidos.</small>
+                    <form method="POST" action="{% url 'DeleteIngreso' %}">
+                        {% csrf_token %}
+                        <input type="hidden" id="id_ingreso_eliminar" name="id_ingreso_eliminar">
+                </div>
+                <div class="modal-footer bg-dark text-white">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Detalles del Ingreso -->
+    <div id="DetallesIngresoModal" class="modal fade bd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-info">
+                    <h4 class="modal-title text-dark">
+                        <i class="fas fa-eye"></i> Detalles del Ingreso
+                    </h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body bg-light" style="max-height: 600px; overflow-y: auto;">
+                    <!-- Loading inicial -->
+                    <div id="loading-detalles" class="text-center">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                        <p class="mt-2">Cargando detalles...</p>
+                    </div>
+                    
+                    <!-- Contenido de detalles -->
+                    <div id="contenido-detalles" style="display: none;">
+                        <!-- Información del Ingreso -->
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="card">
+                                <div class="card-header header-info-general">
+                                    <h5><i class="fas fa-info-circle"></i> Información General</h5>
+                                </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <strong>ID del Ingreso:</strong>
+                                                <span id="detalle-id" class="badge badge-primary ml-2"></span>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <strong>Fecha de Ingreso:</strong>
+                                                <span id="detalle-fecha" class="ml-2"></span>
+                                            </div>
+                                        </div>
+                                        <div class="row mt-2">
+                                            <div class="col-md-6">
+                                                <strong>Proveedor:</strong>
+                                                <span id="detalle-proveedor" class="ml-2"></span>
+                                            </div>
+                                        </div>
+                                        <div class="row mt-2">
+                                            <div class="col-md-12">
+                                                <strong>Comentarios:</strong>
+                                                <p id="detalle-comentarios" class="mt-1 text-muted"></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Productos del Ingreso -->
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="card">
+                                    <div class="card-header header-productos">
+                                        <h5><i class="fas fa-boxes"></i> Productos Ingresados</h5>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div class="table-responsive">
+                                        <table class="table table-striped table-hover mb-0">
+                                            <thead class="bg-dark text-white">
+                                                <tr>
+                                                    <th>Producto</th>
+                                                    <th class="text-center">Cantidad</th>
+                                                    <th class="text-center">Costo Unitario</th>
+                                                    <th class="text-center">Subtotal</th>
+                                                    <!-- Columna de IVA que se mostrará/ocultará -->
+                                                    <th class="text-center" id="header-iva" style="display: none;">IVA</th>
+                                                    <th class="text-center">Total</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tabla-productos-detalle">
+                                                <!-- Los productos se cargarán aquí -->
+                                            </tbody>
+                                        </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Total -->
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                <div class="card">
+                                    <div class="card-body bg-light">
+                                        <div class="text-right">
+                                            <h4 class="text-success">
+                                                <strong>Total General: $<span id="detalle-total">0.00</span></strong>
+                                            </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Mensaje de error -->
+                    <div id="error-detalles" style="display: none;">
+                        <div class="alert alert-danger text-center">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <p class="mb-0">Error al cargar los detalles del ingreso</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-dark">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                        <i class="fas fa-times"></i> Cerrar
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="imprimirDetalles()">
+                        <i class="fas fa-print"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="row">
+        <div class="col-md-12">
+            <h3 class="text-center">Ingresos de Productos <i class="fa-solid fa-truck-loading"></i></h3>
+            <div class="col-md-3 pb-2">
+                <a href="{% url 'AddIngreso' %}">
+                <button type="button" class="btn btn-primary" style="background-color: #6f42c1; border-color: #6f42c1;">
+                        Agregar Ingreso <i class="fas fa-plus-circle"></i>
+                    </button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card card-body" style="overflow:scroll">
+                <table class="table table-hover" id="myTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha Ingreso</th>
+                            <th>Proveedor</th>
+                            <th>Total $</th>
+                            <th>Comentarios</th>
+                            <th>Opciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                        {% for ingreso in ingresos %}
+                        <tr>
+                            <td>{{ingreso.id}}</td>
+                            <td>{{ingreso.fecha_ingreso|date:"d/m/Y"}}</td>
+                            <td>{{ingreso.proveedor.nombre_proveedor|default:"N/A"}}</td>
+                            <td>${{ingreso.total|floatformat:2}}</td>
+                            <td>{{ingreso.comentarios|default:"-"|truncatechars:50}}</td>
+
+                                                        <td>
+                                <!-- Ver detalles -->
+                                <button onclick="verDetalles('{{ingreso.id}}')" 
+                                        class="btn btn-outline-primary btn-sm" 
+                                        data-toggle="modal" 
+                                        title="Ver detalles">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+
+                                <!-- Eliminar -->
+                                <button onclick="eliminarIngreso('{{ingreso.id}}')" 
+                                        class="btn btn-outline-danger btn-sm" 
+                                        data-toggle="modal" 
+                                        href="#EliminarIngresoModal" 
+                                        title="Eliminar">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">No hay ingresos registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+// Función mejorada para ver detalles
+function verDetalles(id) {
+    // Mostrar el modal
+    $('#DetallesIngresoModal').modal('show');
+    
+    // Mostrar loading y ocultar contenido
+    $('#loading-detalles').show();
+    $('#contenido-detalles').hide();
+    $('#error-detalles').hide();
+    
+    // Hacer petición AJAX para obtener los detalles
+    $.ajax({
+        url: window.location.pathname,
+        type: 'POST',
+        data: {
+            csrfmiddlewaretoken: '{{ csrf_token }}',
+            'action': 'get_ingreso_detalle',
+            'ingreso_id': id
+        },
+        dataType: 'json',
+        timeout: 10000
+    }).done(function(data) {
+        if (data.success) {
+            cargarDetallesEnModal(data.ingreso);
+        } else {
+            mostrarErrorDetalles(data.error || 'Error desconocido');
+        }
+    }).fail(function(jqXHR, textStatus, errorThrown) {
+        let mensaje = 'Error de conexión';
+        if (textStatus === 'timeout') {
+            mensaje = 'Tiempo de espera agotado';
+        } else if (jqXHR.responseJSON && jqXHR.responseJSON.error) {
+            mensaje = jqXHR.responseJSON.error;
+        }
+        mostrarErrorDetalles(mensaje);
+    }).always(function() {
+        $('#loading-detalles').hide();
+    });
+}
+// Función para cargar los detalles en el modal
+function cargarDetallesEnModal(ingreso) {
+    // Llenar información general
+    $('#detalle-id').text('#' + ingreso.id);
+    $('#detalle-fecha').text(ingreso.fecha_ingreso);
+    $('#detalle-proveedor').text(ingreso.proveedor || 'N/A');
+    $('#detalle-comentarios').text(ingreso.comentarios || 'Sin comentarios');
+    $('#detalle-total').text(parseFloat(ingreso.total).toFixed(2));
+    
+    // Mostrar/ocultar columna de IVA según si está desglosado
+    if (ingreso.desglosar) {
+        $('#header-iva').show();
+    } else {
+        $('#header-iva').hide();
+    }
+    
+    // Limpiar tabla de productos
+    $('#tabla-productos-detalle').empty();
+    
+    // Llenar tabla de productos
+    if (ingreso.productos && ingreso.productos.length > 0) {
+        let subtotalGeneral = 0;
+        let ivaGeneral = 0;
+        let totalGeneral = 0;
+        
+        ingreso.productos.forEach(function(producto) {
+            let subtotal = parseFloat(producto.subtotal);
+            let iva = parseFloat(producto.iva);
+            let total = parseFloat(producto.total);
+
+            subtotalGeneral += subtotal;
+            ivaGeneral += iva;
+            totalGeneral += total;
+            
+            // Si el ingreso desglosa IVA, mostramos la columna, sino la ocultamos
+            let columnaIva = ingreso.desglosar ? 
+                `<td class="text-center">${iva.toFixed(2)}</td>` : '';
+            
+            let fila = `
+                <tr>
+                    <td>
+                        <strong>${producto.nombre}</strong>
+                        ${producto.descripcion ? '<br><small class="text-muted">' + producto.descripcion + '</small>' : ''}
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-info">${producto.cantidad}</span>
+                    </td>
+                    <td class="text-center">
+                        ${parseFloat(producto.costo_unitario).toFixed(2)}
+                    </td>
+                    <td class="text-center">
+                        ${subtotal.toFixed(2)}
+                    </td>
+                    ${columnaIva}
+                    <td class="text-center">
+                        <strong>${total.toFixed(2)}</strong>
+                    </td>
+                </tr>
+            `;
+            $('#tabla-productos-detalle').append(fila);
+        });
+        
+        // Agregar fila de resumen - ajustar según si muestra IVA o no
+        let colspanTotal = ingreso.desglosar ? 5 : 4;
+        let filaResumenIva = ingreso.desglosar ? 
+            `<tr class="bg-light">
+                <td colspan="4" class="text-right"><strong>IVA:</strong></td>
+                <td class="text-center"><strong>${ivaGeneral.toFixed(2)}</strong></td>
+                <td></td>
+            </tr>` : '';
+            
+        $('#tabla-productos-detalle').append(`
+            <tr class="bg-light border-top border-dark">
+                <td colspan="3" class="text-right"><strong>SUBTOTAL:</strong></td>
+                <td class="text-center"><strong>${subtotalGeneral.toFixed(2)}</strong></td>
+                <td colspan="${ingreso.desglosar ? 2 : 1}"></td>
+            </tr>
+            ${filaResumenIva}
+            <tr class="bg-light border-top border-dark">
+                <td colspan="${colspanTotal}" class="text-right"><h5><strong>TOTAL GENERAL:</strong></h5></td>
+                <td class="text-center">
+                    <h5 class="text-success mb-0"><strong>${totalGeneral.toFixed(2)}</strong></h5>
+                </td>
+            </tr>
+        `);
+    } else {
+        let colspanProductos = ingreso.desglosar ? 6 : 5;
+        $('#tabla-productos-detalle').append(`
+            <tr>
+                <td colspan="${colspanProductos}" class="text-center text-muted">
+                    <i class="fas fa-info-circle"></i>
+                    No hay productos registrados en este ingreso
+                </td>
+            </tr>
+        `);
+    }
+    
+    // Mostrar contenido
+    $('#contenido-detalles').show();
+}
+
+// Función para mostrar errores
+function mostrarErrorDetalles(mensaje) {
+    $('#error-detalles').show();
+    $('#error-detalles .alert p').text(mensaje);
+}
+
+// Función para imprimir detalles
+function imprimirDetalles() {
+    let contenido = document.getElementById('contenido-detalles').innerHTML;
+    let ventanaImpresion = window.open('', '_blank');
+    
+    ventanaImpresion.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Detalles del Ingreso</title>
+            <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css" rel="stylesheet">
+            <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                .card { margin-bottom: 20px; border: 1px solid #dee2e6; }
+                .card-header { background-color: #f8f9fa; padding: 10px 15px; }
+                .card-body { padding: 15px; }
+                .table { width: 100%; margin-bottom: 0; }
+                .table th, .table td { padding: 8px; border: 1px solid #dee2e6; }
+                .table thead th { background-color: #343a40; color: white; }
+                .badge { padding: 4px 8px; border-radius: 4px; }
+                .badge-primary { background-color: #007bff; color: white; }
+                .badge-info { background-color: #17a2b8; color: white; }
+                .text-success { color: #28a745 !important; }
+                .text-center { text-align: center; }
+                .text-right { text-align: right; }
+                @media print {
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <h2 class="text-center mb-4">Detalles del Ingreso</h2>
+            ${contenido}
+        </body>
+        </html>
+    `);
+    
+    ventanaImpresion.document.close();
+    ventanaImpresion.focus();
+    
+    // Esperar un momento para que cargue el CSS y luego imprimir
+    setTimeout(function() {
+        ventanaImpresion.print();
+        ventanaImpresion.close();
+    }, 500);
+}
+
+// Función para eliminar ingreso
+function eliminarIngreso(id) {
+    document.getElementById('id_ingreso_eliminar').value = id;
+}
+
+
+</script>
+
+<!-- Mensajes -->
+{% if messages %}
+    {% for message in messages %}
+        <script>
+            Swal.fire({
+                icon: '{% if message.tags == "success" %}success{% elif message.tags == "error" %}error{% else %}info{% endif %}',
+                title: '{% if message.tags == "success" %}Éxito{% elif message.tags == "error" %}Error{% else %}Información{% endif %}',
+                text: "{{message}}",
+            })
+        </script>
+    {% endfor %}
+{% endif %}
+
+{% endblock %}

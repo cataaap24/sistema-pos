@@ -1,0 +1,140 @@
+{% load static %} 
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Ticket de Venta</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+        margin: 0;
+        padding: 10px;
+    }
+
+    .ticket {
+        width: 100%;
+        max-width: 300px;
+        margin: 0 auto; /* 🔹 centra todo el ticket */
+        text-align: center; /* 🔹 centra texto por defecto */
+    }
+
+    /* 🔹 Contenedor del encabezado centrado */
+.ticket-header {
+    display: block; /* 🔹 uno debajo del otro */
+    text-align: center; /* 🔹 centra todo el contenido */
+}
+
+.logo-container img {
+    width: 80px;
+    height: auto;
+    margin-bottom: 5px;
+}
+
+.empresa-info {
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center; /* 🔹 centra texto */
+}
+
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 5px;
+        border-bottom: 1px solid #ddd;
+    }
+
+    th {
+        font-weight: bold;
+    }
+
+    .total-row {
+        font-weight: bold;
+        border-top: 2px solid #000;
+    }
+
+    .text-right { text-align: right; }
+</style>
+
+</head>
+<body>
+    <div class="ticket">
+        <div class="ticket-header">
+            <div class="logo-container">
+                {% if logo_base64 %}
+                    <img src="data:image/png;base64,{{ logo_base64 }}" 
+                        alt="Logo de {{ empresa.nombre }}">
+                {% elif empresa.logo %}
+                    <img src="{% static empresa.logo %}" 
+                        alt="Logo de {{ empresa.nombre }}">
+                {% endif %}
+            </div>
+            <div class="empresa-info">
+                <strong>Factura N.º: {{ num_ticket }}</strong><br>
+                Fecha: {{ fecha }}<br><br>
+                <strong>{{ empresa.nombre }}</strong><br>
+                {{ empresa.domicilio }}<br>
+                NIT: {{ empresa.NIT }}<br>
+                Tel: {{ empresa.telefono }}<br>
+                Email: {{ empresa.email }}<br>
+                <br>
+                <strong>Cliente:</strong> {{ cliente }}<br>
+                {% if cedula_cliente %}
+                C.C.: {{ cedula_cliente }}<br>
+                {% endif %}
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="text-align: left;">Cant.</th>
+                    <th style="text-align: left;">Producto</th>
+                    <th style="text-align: right;">Precio Unitario</th>
+                    <th style="text-align: right;">Total Línea</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in items %}
+                <tr>
+                    <td>{{ i.cantidad }}</td>
+                    <td>{{ i.producto.nombre }}</td>
+                    <td class="text-right">$ {{ i.precio }}</td>
+                    <td class="text-right">$ {{ i.total }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <br>
+        <table>
+            <tr>
+                <td class="text-right">Subtotal:</td>
+                <td class="text-right">$ {{ subtotal }}</td>
+            </tr>
+            {% if desglosar %}
+            <tr>
+                <td class="text-right">IVA:</td>
+                <td class="text-right">$ {{ iva_suma }}</td>
+            </tr>
+            {% endif %}
+            <tr class="total-row">
+                <td class="text-right">Total:</td>
+                <td class="text-right">$ {{ total }}</td>
+            </tr>
+        </table>
+
+        {% if comentarios %}
+        <br>
+        <div>
+            <strong>Comentarios:</strong><br>
+            {{ comentarios }}
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

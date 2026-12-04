@@ -1,0 +1,455 @@
+{% extends 'base.html' %} 
+{% load static %}
+
+{% block content %}
+<div>
+    <!-- Modal Eliminar Venta -->
+    <div id="EliminarVentaModal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
+       <div class="modal-dialog">
+          <div class="modal-content">
+             <div class="modal-header bg-danger">
+                <h5 class="modal-title text-white">Eliminar Venta</h5>
+             </div>
+             <div class="modal-body bg-dark text-white">
+                <p>¿Estás seguro de eliminar esta venta?</p>
+                <small class="text-warning">Nota: Esto restaurará el stock de los productos vendidos.</small>
+                <form method="POST" action="{% url 'DeleteVenta' %}">   <!-- POST: Para enviar/crear/modificar datos - más seguro, los datos van ocultos -->
+                   {% csrf_token %} <!-- Protección contra CSRF (Falsificación de Petición en Sitios Cruzados) -->
+                   <input type="hidden" id="id_producto_eliminar" name="id_producto_eliminar">
+             </div>
+             <div class="modal-footer bg-dark text-white">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                   <i class="fas fa-times"></i> Cancelar
+                </button>
+                <button type="submit" class="btn btn-danger">
+                   <i class="fas fa-trash-alt"></i> Eliminar
+                </button>
+                </form>
+             </div>
+          </div>
+       </div>
+    </div>
+
+    <!-- Modal Ver Detalles de la Venta -->
+    <div id="DetallesVentaModal" class="modal fade bd-example-modal-lg" tabindex="-1" role="dialog" aria-hidden="true">
+       <div class="modal-dialog modal-lg">
+          <div class="modal-content">
+             <div class="modal-header bg-info">
+                <h4 class="modal-title text-dark">
+                   <i class="fas fa-eye"></i> Detalles de la Venta
+                </h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                   <span aria-hidden="true">&times;</span>
+                </button>
+             </div>
+             <div class="modal-body bg-light" style="max-height: 600px; overflow-y: auto;">
+                <!-- Loading inicial -->
+                <div id="loading-detalles" class="text-center">
+                   <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                   <p class="mt-2">Cargando detalles...</p>
+                </div>
+                
+<!-- Contenido de detalles -->
+<div id="contenido-detalles" style="display: none;">
+    <!-- Información de la Venta -->
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header header-info-general">
+                    <h5><i class="fas fa-info-circle"></i> Información General</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong>ID de la Venta:</strong>
+                            <span id="detalle-id" class="badge badge-primary ml-2"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Fecha:</strong>
+                            <span id="detalle-fecha" class="ml-2"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Cliente:</strong>
+                            <span id="detalle-cliente" class="ml-2"></span>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-4">
+                            <strong>Método de Pago:</strong>
+                            <span id="detalle-metodo-pago" class="ml-2"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Desglosar IVA:</strong>
+                            <span id="detalle-desglosar" class="ml-2"></span>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-12">
+                            <strong>Comentarios:</strong>
+                            <p id="detalle-comentarios" class="mt-1 text-muted"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Productos de la Venta -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header header-productos">
+                    <h5><i class="fas fa-boxes"></i> Productos Vendidos</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover mb-0">
+                            <thead class="bg-dark text-white">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th class="text-center">Cantidad</th>
+                                    <th class="text-center">Precio Unitario</th>
+                                    <th class="text-center">Subtotal</th>
+                                    <th class="text-center" id="header-iva" style="display: none;">IVA</th>
+                                    <th class="text-center">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-productos-detalle">
+                                <!-- Los productos se cargarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total -->
+    <div class="row mt-3">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body bg-light">
+                    <div class="text-right">
+                        <h4 class="text-success">
+                            <strong>Total General: $<span id="detalle-total">0.00</span></strong>
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+                
+                <!-- Mensaje de error -->
+                <div id="error-detalles" style="display: none;">
+                   <div class="alert alert-danger text-center">
+                      <i class="fas fa-exclamation-triangle"></i>
+                      <p class="mb-0">Error al cargar los detalles de la venta</p>
+                   </div>
+                </div>
+             </div>
+             <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                   <i class="fas fa-times"></i> Cerrar
+                </button>
+                <button type="button" class="btn btn-primary" onclick="imprimirDetalles()">
+                   <i class="fas fa-print"></i> Imprimir
+                </button>
+             </div>
+          </div>
+       </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="row">
+        <div class="col-md-12">
+            <h3 class="text-center">Ventas <i class="fas fa-cash-register"></i></h3>
+            <div class="col-md-3 pb-2">
+                <!-- Botón Agregar Venta -->
+                <a href="{% url 'AddVenta' %}">
+                    <button type="button" class="btn btn-primary" style="background-color: #6f42c1; border-color: #6f42c1;">
+                        <i class="fas fa-plus-circle"></i> Agregar Venta
+                    </button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card card-body" style="overflow:scroll">
+                <table class="table table-hover" id="myTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Total $</th>
+                            <th>Comentarios</th>
+                            <th>Opciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                        {% for venta in ventas %}
+                        <tr>
+                            <td>{{venta.id}}</td> <!-- Filtros de Template Django -->
+                            <td>{{venta.fecha|date:"d/m/Y"}}</td>
+                            <td>{{venta.cliente.nombre|default:"N/A"}}</td>
+                            <td>${{venta.total|floatformat:2}}</td>
+                            <td>{{venta.comentarios|default:"-"|truncatechars:50}}</td>
+                            <td>
+                                <!-- Ver detalles -->
+                                <button onclick="verDetalles('{{venta.id}}')"
+                                        class="btn btn-outline-primary btn-sm"
+                                        data-toggle="modal" data-target="#DetallesVentaModal"
+                                        title="Ver detalles">
+                                   <i class="fas fa-eye"></i>
+                                </button>
+                                <!-- Exportar PDF -->
+                                <a href="{% url 'ExportVentaPDF' venta.id venta.desglosar %}" 
+                                   class="btn btn-outline-secondary btn-sm" 
+                                   target="_blank" 
+                                   title="Exportar PDF">
+                                    <i class="fas fa-file-pdf"></i>
+                                </a>
+                                <!-- Eliminar -->
+                                <button onclick="eliminarProducto('{{venta.id}}')" 
+                                        class="btn btn-outline-danger btn-sm" 
+                                        data-toggle="modal" 
+                                        data-target="#EliminarVentaModal" 
+                                        title="Eliminar">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center">No hay ventas registradas</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+// Función mejorada para ver detalles
+function verDetalles(id) {
+    // Mostrar el modal
+    $('#DetallesVentaModal').modal('show');
+    
+    // Mostrar loading y ocultar contenido
+    $('#loading-detalles').show();
+    $('#contenido-detalles').hide();
+    $('#error-detalles').hide();
+    
+    // Hacer petición AJAX para obtener los detalles -
+    // solicitud HTTP asíncrona que se realiza desde el navegador para obtener o enviar datos a un servidor sin tener que recargar la página web completa
+$.ajax({
+    url: window.location.pathname, // sigue apuntando a /ventas/
+    type: 'POST',
+    data: {
+        csrfmiddlewaretoken: '{{ csrf_token }}', // Seguridad
+        action: 'get_venta_detalle',  // accion especifica
+        venta_id: id
+    },
+    dataType: 'json', //esperamos json de respuessta
+    timeout: 10000 // 10s de espera
+})
+.done(function(data) {
+        console.log('Respuesta AJAX:', data);
+        if (data.success) {
+            cargarDetallesEnModal(data.venta);
+        } else {
+            mostrarErrorDetalles(data.error || 'Error desconocido');
+        }
+    }).fail(function(jqXHR, textStatus, errorThrown) {
+        let mensaje = 'Error de conexión';
+        if (textStatus === 'timeout') {
+            mensaje = 'Tiempo de espera agotado';
+        } else if (jqXHR.responseJSON && jqXHR.responseJSON.error) {
+            mensaje = jqXHR.responseJSON.error;
+        }
+        mostrarErrorDetalles(mensaje);
+    }).always(function() {
+        $('#loading-detalles').hide();
+    });
+}
+
+// Función para cargar los detalles en el modal
+function cargarDetallesEnModal(venta) {
+    // Llenar información general
+    $('#detalle-id').text('#' + venta.id);
+    $('#detalle-fecha').text(venta.fecha);
+    $('#detalle-cliente').text(venta.cliente || 'N/A');
+    $('#detalle-metodo-pago').text(venta.metodo_pago || 'N/A');
+    $('#detalle-desglosar').text(venta.desglosar ? 'Sí' : 'No');
+    $('#detalle-comentarios').text(venta.comentarios || 'Sin comentarios');
+    $('#detalle-total').text(parseFloat(venta.total).toFixed(2));
+    
+    // Mostrar/ocultar columna de IVA según si está desglosado
+    if (venta.desglosar) {
+        $('#header-iva').show();
+    } else {
+        $('#header-iva').hide();
+    }
+    
+    // Limpiar tabla de productos
+    $('#tabla-productos-detalle').empty();
+    
+    // Llenar tabla de productos
+    if (venta.productos && venta.productos.length > 0) {
+        let subtotalGeneral = 0;
+        let ivaGeneral = 0;
+        let totalGeneral = 0;
+        
+        venta.productos.forEach(function(producto) {
+            let subtotal = parseFloat(producto.subtotal) || 0;
+            let iva = parseFloat(producto.iva) || 0;
+            let total = parseFloat(producto.total) || (subtotal + iva);
+
+            subtotalGeneral += subtotal;
+            ivaGeneral += iva;
+            totalGeneral += total;
+            
+            // Si la venta desglosa IVA, mostramos la columna, sino la ocultamos
+            let columnaIva = venta.desglosar ? 
+                `<td class="text-center">${iva.toFixed(2)}</td>` : '';
+            
+            let fila = `
+                <tr>
+                    <td>
+                        <strong>${producto.nombre || 'N/A'}</strong>
+                        ${producto.descripcion ? '<br><small class="text-muted">' + producto.descripcion + '</small>' : ''}
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-info">${producto.cantidad || 0}</span>
+                    </td>
+                    <td class="text-center">
+                        ${(parseFloat(producto.precio) || 0).toFixed(2)}
+                    </td>
+                    <td class="text-center">
+                        ${subtotal.toFixed(2)}
+                    </td>
+                    ${columnaIva}
+                    <td class="text-center">
+                        <strong>${total.toFixed(2)}</strong>
+                    </td>
+                </tr>
+            `;
+            $('#tabla-productos-detalle').append(fila);
+        });
+        
+        // Agregar filas de resumen - ajustar según si muestra IVA o no
+        let colspanTotal = venta.desglosar ? 5 : 4;
+        let filaResumenIva = venta.desglosar ? 
+            `<tr class="bg-light">
+                <td colspan="4" class="text-right"><strong>IVA:</strong></td>
+                <td class="text-center"><strong>${ivaGeneral.toFixed(2)}</strong></td>
+                <td></td>
+            </tr>` : '';
+            
+        $('#tabla-productos-detalle').append(`
+            <tr class="bg-light border-top border-dark">
+                <td colspan="3" class="text-right"><strong>SUBTOTAL:</strong></td>
+                <td class="text-center"><strong>${subtotalGeneral.toFixed(2)}</strong></td>
+                <td colspan="${venta.desglosar ? 2 : 1}"></td>
+            </tr>
+            ${filaResumenIva}
+            <tr class="bg-light border-top border-dark">
+                <td colspan="${colspanTotal}" class="text-right"><h5><strong>TOTAL GENERAL:</strong></h5></td>
+                <td class="text-center">
+                    <h5 class="text-success mb-0"><strong>${totalGeneral.toFixed(2)}</strong></h5>
+                </td>
+            </tr>
+        `);
+    } else {
+        let colspanProductos = venta.desglosar ? 6 : 5;
+        $('#tabla-productos-detalle').append(`
+            <tr>
+                <td colspan="${colspanProductos}" class="text-center text-muted">
+                    <i class="fas fa-info-circle"></i>
+                    No hay productos registrados en esta venta
+                </td>
+            </tr>
+        `);
+    }
+    
+    // Mostrar contenido
+    $('#contenido-detalles').show();
+}
+
+// Función para mostrar errores
+function mostrarErrorDetalles(mensaje) {
+    $('#error-detalles').show();
+    $('#error-detalles .alert p').text(mensaje);
+}
+
+// Función para imprimir detalles
+function imprimirDetalles() {
+    let contenido = document.getElementById('contenido-detalles').innerHTML;
+    let ventanaImpresion = window.open('', '_blank');
+    
+    ventanaImpresion.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Detalles de la Venta</title>
+            <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css" rel="stylesheet">
+            <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                .card { margin-bottom: 20px; border: 1px solid #dee2e6; }
+                .card-header { background-color: #f8f9fa; padding: 10px 15px; }
+                .card-body { padding: 15px; }
+                .table { width: 100%; margin-bottom: 0; }
+                .table th, .table td { padding: 8px; border: 1px solid #dee2e6; }
+                .table thead th { background-color: #343a40; color: white; }
+                .badge { padding: 4px 8px; border-radius: 4px; }
+                .badge-primary { background-color: #007bff; color: white; }
+                .badge-info { background-color: #17a2b8; color: white; }
+                .text-success { color: #28a745 !important; }
+                .text-center { text-align: center; }
+                .text-right { text-align: right; }
+                @media print {
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <h2 class="text-center mb-4">Detalles de la Venta</h2>
+            ${contenido}
+        </body>
+        </html>
+    `);
+    
+    ventanaImpresion.document.close();
+    ventanaImpresion.focus();
+    
+    // Esperar un momento para que cargue el CSS y luego imprimir
+    setTimeout(function() {
+        ventanaImpresion.print();
+        ventanaImpresion.close();
+    }, 500);
+}
+
+</script>
+
+<!-- Mensajes -->
+{% if messages %}
+    {% for message in messages %}
+        <script>
+            Swal.fire({
+                icon: '{% if message.tags == "success" %}success{% elif message.tags == "error" %}error{% else %}info{% endif %}',
+                title: '{% if message.tags == "success" %}Éxito{% elif message.tags == "error" %}Error{% else %}Información{% endif %}',
+                text: "{{message}}",
+            })
+        </script>
+    {% endfor %}
+{% endif %}
+
+{% endblock %}

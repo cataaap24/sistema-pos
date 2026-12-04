@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block content %}
+
+<!-- Modal Agregar Cliente -->
+<div id="AgregarPersonalModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-plus mr-2"></i>Agregar nuevo cliente
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <form method="POST" action="{% url 'AddCliente' %}" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    {% for field in form_personal %}
+                    <div class="form-group">
+                        <label>{{ field.label }}</label>
+                        {{ field|add_class:"form-control" }}
+                        {% for error in field.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                    <div class="alert alert-danger">{{ error }}</div>
+                    {% endfor %}
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    Agregar
+                </button>
+            </div>
+                </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Cliente -->
+<div id="EditarPersonalModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Editar Cliente</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <form method="POST" action="{% url 'EditCliente' %}" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    <input type="hidden" name="id_personal_editar" id="personal_editar">
+
+                    <div class="form-group">
+                        <label>Cédula</label>
+                        <input type="text" name="cedula" class="form-control" id="cedula_editar"  maxlength="10" required title="La cédula es obligatoria y debe ser única">
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" name="nombre" class="form-control" id="nombre_editar" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="text" name="telefono" class="form-control" id="telefono_editar" 
+                            pattern="\d{10}" maxlength="10" required title="Debe tener exactamente 10 dígitos numéricos">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" class="form-control" id="email_editar" required>
+                    </div>
+
+                    {% for error in form.non_field_errors %}
+                    <div class="alert alert-danger">{{ error }}</div>
+                    {% endfor %}
+            </div>
+            <div class="modal-footer bg-dark text-white">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Volver</button>
+                <button type="submit" class="btn btn-primary">Aceptar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar Cliente -->
+<div id="EliminarPersonalModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Eliminar Cliente</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <p class="mb-3">¿Estás seguro de eliminar al cliente?</p>
+                <form method="POST" action="{% url 'DeleteCliente' %}">
+                    {% csrf_token %}
+                    <input type="hidden" id="id_personal_eliminar" name="id_personal_eliminar">
+            </div>
+            <div class="modal-footer bg-dark text-white">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                   Volver
+                </button>
+                <button type="submit" class="btn btn-danger">
+                    Eliminar
+                </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contenido Principal -->
+<div class="row">
+    <div class="col-12">
+        <h3 class="text-center mb-4">Clientes <i class="fas fa-users"></i></h3>
+        <div class="mb-3">
+            <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#AgregarPersonalModal">
+                <i class="fas fa-user-plus"></i> Agregar Cliente
+            </button>
+        </div>
+        <div class="card">
+            <div class="card-body" style="overflow-x: auto;">
+                <table class="table table-hover" id="myTable">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>ID</th>
+                            <th>Cédula</th>
+                            <th>Nombre</th>
+                            <th>Teléfono</th>
+                            <th>Email</th>
+                            <th>Opciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in clientes %}
+                        <tr>
+                            <td>{{ i.id }}</td>
+                            <td>{{ i.cedula }}</td>
+                            <td>{{ i.nombre }}</td>
+                            <td>{{ i.telefono }}</td>
+                            <td>{{ i.email }}</td>
+                            <td>
+                                <button onclick="editarPersonal('{{ i.id }}', '{{ i.cedula }}', '{{ i.nombre }}', '{{ i.telefono }}', '{{ i.email }}')" 
+                                    class="btn btn-outline-primary btn-sm mr-1" data-toggle="modal" data-target="#EditarPersonalModal">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="eliminarPersonal('{{ i.id }}')" 
+                                    class="btn btn-outline-danger btn-sm" data-toggle="modal" data-target="#EliminarPersonalModal">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mensajes SweetAlert -->
+{% if messages %}
+{% for message in messages %}
+<script>
+    Swal.fire({
+        icon: "{% if message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% elif message.tags == 'info' %}info{% else %}error{% endif %}",
+        title: "{% if message.tags == 'success' %}Éxito{% elif message.tags == 'warning' %}Advertencia{% elif message.tags == 'info' %}Información{% else %}Error...{% endif %}",
+        text: "{{ message }}",
+    })
+</script>
+{% endfor %}
+{% endif %}
+<script>
+// Validación de Bootstrap 5
+(function() {
+    'use strict';
+    window.addEventListener('load', function() {
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.filter.call(forms, function(form) {
+            form.addEventListener('submit', function(event) {
+                if (form.checkValidity() === false) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    }, false);
+})();
+
+</script>
+
+{% endblock %}

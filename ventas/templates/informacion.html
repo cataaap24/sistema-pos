@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card shadow-sm">
+        <div class="card-header text-white" style="background-color: #372251;">
+            <h3 class="card-title"><i class="fas fa-building"></i> Información de la Empresa</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <!-- Logo -->
+                <div class="col-md-3 text-center">
+                    {% if empresa.logo %}
+                        <!-- CORRECCIÓN: Usar static en lugar de .url -->
+                        <img src="{% static empresa.logo %}" alt="Logo de {{ empresa.nombre }}" class="img-fluid rounded shadow-sm" style="max-height: 200px;">
+                    {% else %}
+                        <img src="{% static 'index/img/logo.png' %}" alt="Logo genérico" class="img-fluid rounded shadow-sm" style="max-height: 200px;">
+                    {% endif %}
+                </div>
+
+                <!-- Información -->
+                <div class="col-md-9">
+                    <h4 class="fw-bold">{{ empresa.nombre }}</h4>
+                    <p><strong>NIT:</strong> {{ empresa.NIT }}</p>
+                    <p><strong>Dirección:</strong> {{ empresa.domicilio }}</p>
+                    <p><strong>Teléfono:</strong> {{ empresa.telefono }}</p>
+                    <p><strong>Email:</strong> {{ empresa.email }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-muted text-end small">
+            Datos de la empresa registrados en el sistema
+        </div>
+    </div>
+</div>
+{% endblock %}

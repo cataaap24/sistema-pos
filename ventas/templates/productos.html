@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'index/css/b4.css' %}">
+<script src="{% static 'index/js/b4.js' %}"></script>
+
+<div id="AgregarProductoModal" class="modal" style="overflow: scroll;">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-purple text-white">
+                <h5 class="modal-title">Agregar nuevo</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <form method="POST" action="{% url 'AddProducto' %}" enctype="multipart/form-data">
+                  {% csrf_token %}
+                    {% for field in form_add %}
+                    <p>{{field.label}} <br>
+                        {{field|add_class:"form-control text-dark"}}</p>
+                    {% for error in field.errors %}
+                    <p class="alarma">{{error}}</p>
+                    {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                    <p class="alarma">{{error}}</p>
+                    {% endfor %}
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-purple">
+                    Agregar
+                </button>
+            </div>
+                </form>
+        </div>
+    </div>
+</div>
+
+<div id="EditarProductoModal" class="modal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-info">
+        <h5 class="modal-title text-dark">Editar Producto</h5>
+      </div>
+      <div class="modal-body bg-dark text-white">
+        <form method="POST" action="{% url 'EditProducto' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="id_producto_editar" id="id_producto_editar">
+
+          {% for field in form_editar %}
+            <p>{{ field.label }} <br>
+              {{ field }}
+            </p>
+            {% for error in field.errors %}
+              <p class="alarma">{{ error }}</p>
+            {% endfor %}
+          {% endfor %}
+
+          {% for error in form_editar.non_field_errors %}
+            <p class="alarma">{{ error }}</p>
+          {% endfor %}
+      </div>
+      <div class="modal-footer bg-dark text-white">
+        <button type="button" class="btn btn-danger" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-purple">Guardar cambios</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="EliminarProductoModal" class="modal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger">
+        <h5 class="modal-title text-white">Eliminar Producto</h5>
+      </div>
+      <div class="modal-body bg-dark text-white">
+        <p>¿Estás seguro de eliminar este producto?</p>
+        <form method="POST" action="{% url 'DeleteProducto' %}">
+          {% csrf_token %}
+          <input type="hidden" id="id_producto_eliminar" name="id_producto_eliminar">
+      </div>
+      <div class="modal-footer bg-dark text-white">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Eliminar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <h3 class="text-center">Productos <i class="fas fa-boxes"></i></h3>
+        <div class="col-md-3 pb-2">
+            <a href="#AgregarProductoModal"
+                data-toggle="modal" data-dismiss="modal">
+                <button type="button" class="btn btn-purple">
+                    Agregar Producto
+                    <i class="fas fa-plus-circle"></i>
+                </button>
+            </a>
+        </div>
+        <div class="card card-body" style="overflow:scroll">
+            <table class="table table-hover" id="myTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Descripción</th>
+                        <th>Costo $</th>
+                        <th>Precio $</th>
+                        <th>Stock</th>
+                        <th>Imagen</th>
+                        <th>Opciones</th>
+                    </tr>
+                </thead>
+                <tbody class="text-dark">
+                    {% for i in productos %}
+                    <tr>
+                        <td>{{ i.id }}</td>
+                        <td>{{ i.nombre }}</td>
+                        <td>
+                          {% if i.tipo %}
+                            {{ i.tipo.nombre }}
+                          {% else %}
+                            N/A
+                          {% endif %}
+                        </td>
+                        <td>{{ i.descripcion }}</td>
+                        <td>{{ i.costo }}</td>
+                        <td>{{ i.precio }}</td>
+                        <td>{{ i.stock }}</td>
+                        <td>
+                            {% if i.imagen %}
+                                <img src="{{ i.imagen.url }}" alt="{{ i.nombre }}" width="100" height="100">
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button onclick="editarProducto('{{ i.id }}','{{ i.nombre }}','{% if i.tipo %}{{ i.tipo.nombre }}{% else %}{% endif %}','{{ i.descripcion }}','{{ i.costo }}','{{ i.precio }}','{{ i.stock }}','{{ i.proveedor.id }}')"
+                              class="btn btn-outline-primary btn-sm"
+                              data-toggle="modal" href="#EditarProductoModal">
+                              <i class="fas fa-edit"></i>
+                            </button>
+
+                            <button onclick="eliminarProducto('{{ i.id }}')"
+                                    class="btn btn-outline-danger btn-sm"
+                                    data-toggle="modal" href="#EliminarProductoModal">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+    Swal.fire({
+        icon: "{% if message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% elif message.tags == 'info' %}info{% else %}error{% endif %}",
+        title: "{% if message.tags == 'success' %}Éxito{% elif message.tags == 'warning' %}Advertencia{% elif message.tags == 'info' %}Información{% else %}Error...{% endif %}",
+        text: "{{ message }}",
+    })
+</script>
+
+<script>
+  (function () {
+    'use strict';
+    window.addEventListener('load', function () {
+      const forms = document.getElementsByTagName('form');
+      for (let i = 0; i < forms.length; i++) {
+        forms[i].addEventListener('submit', function (event) {
+          if (!forms[i].checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          forms[i].classList.add('was-validated');
+        }, false);
+      }
+    }, false);
+  })();
+</script>
+
+{% endfor %}
+{% endif %}
+{% endblock %}

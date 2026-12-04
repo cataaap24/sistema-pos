@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .filter-card {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+    
+    .stats-card {
+        background: linear-gradient(135deg, #9350c6 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    .stats-number {
+        font-size: 2rem;
+        font-weight: bold;
+    }
+    
+    .report-table {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h2 mb-0 text-dark fw-bold">
+                Reportes de Ventas
+            </h1>
+            <p class="text-muted mb-0">Análisis detallado de ventas por período y producto</p>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filter-card">
+        <form method="GET" action="{% url 'reportes_ventas' %}">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">Período Rápido</label>
+                    <select name="periodo" class="form-select" onchange="this.form.submit()">
+                        <option value="dia" {% if periodo == 'dia' %}selected{% endif %}>Hoy</option>
+                        <option value="semana" {% if periodo == 'semana' %}selected{% endif %}>Última Semana</option>
+                        <option value="mes" {% if periodo == 'mes' %}selected{% endif %}>Último Mes</option>
+                        <option value="año" {% if periodo == 'año' %}selected{% endif %}>Último Año</option>
+                        <option value="personalizado" {% if periodo == 'personalizado' %}selected{% endif %}>Personalizado</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <label class="form-label">Fecha Inicio</label>
+                    <input type="date" name="fecha_inicio" class="form-control" 
+                           value="{{ fecha_inicio|date:'Y-m-d' }}">
+                </div>
+                
+                <div class="col-md-3">
+                    <label class="form-label">Fecha Fin</label>
+                    <input type="date" name="fecha_fin" class="form-control" 
+                           value="{{ fecha_fin|date:'Y-m-d' }}">
+                </div>
+                
+                <div class="col-md-3">
+                    <label class="form-label">Producto (Opcional)</label>
+                    <select name="producto" class="form-select">
+                        <option value="">Todos los productos</option>
+                        {% for producto in todos_productos %}
+                            <option value="{{ producto.id }}" 
+                                {% if producto_id == producto.id|stringformat:"s" %}selected{% endif %}>
+                                {{ producto.nombre }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row mt-3">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i> Generar Reporte
+                    </button>
+                    <a href="{% url 'exportar_reporte_excel' %}?fecha_inicio={{ fecha_inicio|date:'Y-m-d' }}&fecha_fin={{ fecha_fin|date:'Y-m-d' }}{% if producto_id %}&producto={{ producto_id }}{% endif %}" 
+                    class="btn btn-success">
+                        <i class="fas fa-file-excel me-2"></i> Exportar Excel
+                    </a>
+                    <a href="{% url 'exportar_reporte_pdf' %}?fecha_inicio={{ fecha_inicio|date:'Y-m-d' }}&fecha_fin={{ fecha_fin|date:'Y-m-d' }}{% if producto_id %}&producto={{ producto_id }}{% endif %}" 
+                    class="btn btn-danger">
+                        <i class="fas fa-file-pdf me-2"></i> Exportar PDF
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Resumen General -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-label">Subtotal</div>
+                <div class="stats-number">${{ resumen.total_subtotal|default:0|floatformat:2 }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #764ba2 0%, rgb(80, 8, 100) 100%);">
+                <div class="stats-label">IVA</div>
+                <div class="stats-number">${{ resumen.total_iva|default:0|floatformat:2 }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, rgb(80, 8, 100) 0%, rgb(51, 2, 64) 100%);">
+                <div class="stats-label">Total</div>
+                <div class="stats-number">${{ resumen.total_vendido|default:0|floatformat:2 }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, rgb(51, 2, 64) 0%, #81249d 100%);">
+                <div class="stats-label">Productos Vendidos</div>
+                <div class="stats-number">{{ resumen.cantidad_productos|default:0 }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top 10 Productos -->
+    <div class="report-table">
+        <h4 class="mb-4">
+            <i class="fas fa-trophy text-warning me-2"></i>
+            Top 10 Productos Más Vendidos
+        </h4>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Producto</th>
+                        <th class="text-center">Cantidad Vendida</th>
+                        <th class="text-end">Subtotal</th>
+                        <th class="text-end">IVA</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-center">N° Transacciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venta in top_productos %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ venta.producto__nombre }}</td>
+                        <td class="text-center">
+                            <span class="badge bg-primary">{{ venta.cantidad_vendida }}</span>
+                        </td>
+                        <td class="text-end">${{ venta.subtotal_vendido|floatformat:2 }}</td>
+                        <td class="text-end">${{ venta.iva_vendido|floatformat:2 }}</td>
+                        <td class="text-end fw-bold">${{ venta.total_vendido|floatformat:2 }}</td>
+                        <td class="text-center">{{ venta.numero_transacciones }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No hay datos en este período</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Ventas por Día -->
+    <div class="report-table">
+        <h4 class="mb-4">
+            <i class="fas fa-calendar-alt text-info me-2"></i>
+            Ventas por Día
+        </h4>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Fecha</th>
+                        <th class="text-center">Cantidad Productos</th>
+                        <th class="text-center">N° Ventas</th>
+                        <th class="text-end">Subtotal</th>
+                        <th class="text-end">IVA</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venta in ventas_por_dia %}
+                    <tr>
+                        <td>{{ venta.egreso__fecha|date:"d/m/Y" }}</td>
+                        <td class="text-center">{{ venta.cantidad }}</td>
+                        <td class="text-center">{{ venta.num_ventas }}</td>
+                        <td class="text-end">${{ venta.subtotal|floatformat:2 }}</td>
+                        <td class="text-end">${{ venta.iva|floatformat:2 }}</td>
+                        <td class="text-end fw-bold">${{ venta.total|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">No hay datos en este período</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Ventas por Método de Pago -->
+    {% if ventas_por_metodo %}
+    <div class="report-table">
+        <h4 class="mb-4">
+            <i class="fas fa-credit-card text-success me-2"></i>
+            Ventas por Método de Pago
+        </h4>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Método de Pago</th>
+                        <th class="text-center">Cantidad de Ventas</th>
+                        <th class="text-end">Subtotal</th>
+                        <th class="text-end">IVA</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for metodo in ventas_por_metodo %}
+                    <tr>
+                        <td>{{ metodo.metodo_pago__nombre|default:"Sin especificar" }}</td>
+                        <td class="text-center">{{ metodo.cantidad }}</td>
+                        <td class="text-end">${{ metodo.subtotal|floatformat:2 }}</td>
+                        <td class="text-end">${{ metodo.iva|floatformat:2 }}</td>
+                        <td class="text-end fw-bold">${{ metodo.total|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

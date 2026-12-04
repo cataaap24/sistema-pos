@@ -1,0 +1,42 @@
+# Datos sensibles
+.env
+.env.local
+.env.production
+
+# Base de datos y respaldos con datos reales
+db.sqlite3
+*.sqlite3
+backup.json
+
+# Entornos virtuales
+venv/
+venv*/
+.venv/
+env/
+
+# Caché de Python
+__pycache__/
+*.py[cod]
+
+# Archivos subidos por usuarios
+/media/
+
+# Estáticos generados con collectstatic
+/static/
+/staticfiles/
+
+# Historial local del editor (extensión Local History de VS Code)
+.history/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# IDE / editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log

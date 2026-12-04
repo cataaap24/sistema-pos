@@ -1,0 +1,559 @@
+{% extends "base.html" %} 
+{% load static %} 
+{% load widget_tweaks %} 
+{% load humanize %} 
+
+{% block content %}
+<div id="ProductosModal" class="modal bd-example-modal-lg" style="overflow: scroll;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info">
+                <h3 class="modal-title text-dark">Seleccionar Producto</h3>
+            </div>
+            <div class="modal-body" style="overflow:scroll; max-height: 450px;">
+                <table class="table table-hover" id="tablaProductos">
+                    <thead>
+                        <tr>
+                            <th># ID</th>
+                            <th>Nombre</th>
+                            <th>Stock Actual</th>
+                            <th>Costo $</th>
+                            <th>Agregar</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                        {% for producto in productos_lista %}
+                        <tr>
+                            <td>{{producto.id}}</td>
+                            <td>{{producto.nombre}}</td>
+                            <td>{{producto.stock}}</td>
+                            <td>${{producto.costo}}</td>
+                            <td>
+                                <button onclick="addProductoList('{{producto.id}}', '{{producto.nombre}}','{{producto.costo}}')" class="btn btn-success" data-dismiss="modal" type="button">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">
+                    Cerrar <i class="fas fa-window-close"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="ProveedoresModal" class="modal bd-example-modal-lg" style="overflow: scroll;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info">
+                <h3 class="modal-title text-dark">Seleccionar Proveedor</h3>
+            </div>
+            <div class="modal-body" style="overflow:scroll; max-height: 450px;">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th># ID</th>
+                            <th>Nombre</th>
+                            <th>Teléfono</th>
+                            <th>Email</th>
+                            <th>Seleccionar</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                        {% for proveedor in proveedores_lista %}
+                        <tr>
+                            <td>{{proveedor.id}}</td>
+                            <td>{{proveedor.nombre_proveedor}}</td>
+                            <td>{{proveedor.telefono|default:"-"}}</td>
+                            <td>{{proveedor.email|default:"-"}}</td>
+                            <td>
+                                <button onclick="seleccionarProveedor('{{proveedor.id}}', '{{proveedor.nombre_proveedor}}')" class="btn btn-success" data-dismiss="modal" type="button">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">
+                    Cerrar <i class="fas fa-window-close"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="input-group">
+            <div class="input-group-prepend pr-2">
+                <h6 class="mt-2">Fecha:</h6>
+            </div>
+            <input required type="date" class="form-control border border-dark bg-secondary text-white"
+                   name="fecha_ingreso" id="fecha_ingreso" value="{{HOY}}">
+        </div>
+    </div>
+        <div class="col-4">
+        <div class="input-group">
+            <div class="input-group-text bg-lila-light">
+                <h6 class="text-dark mb-0 mr-2">¿Discriminar IVA?:</h6>
+            </div>
+            <div class="form-control bg-lila-light border-dark d-flex align-items-center justify-content-center">
+                <input type="checkbox" name="desglosar" id="desglosar" class="big-checkbox">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="input-group">
+            <div class="input-group-prepend pr-2">
+                <h6 class="mt-2">Proveedor:</h6>
+            </div>
+            <input type="hidden" name="id_proveedor" id="id_proveedor" value="" readonly>
+            <input type="text" class="form-control border border-dark text-white bg-secondary" id="proveedor_nombre" name="proveedor_nombre" placeholder="Seleccione un proveedor" readonly>
+            <div class="input-group-append">
+                <a class="btn btn-primary" href="#ProveedoresModal" data-toggle="modal">
+                    <i class="fas fa-truck"></i> Seleccionar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12 pb-2 mb-2">
+        <div class="input-group">
+            <div class="input-group-prepend pr-2">
+                <h6 class="mt-2">Producto:</h6>
+            </div>
+            <!-- ID oculto -->
+            <input type="hidden" name="id_producto" id="id_producto" value="" readonly>
+            <!-- Nombre del producto (no escribible) -->
+            <input type="text" class="form-control border border-dark text-white bg-secondary"
+                   id="producto_nombre" name="producto_nombre" placeholder="Seleccione un producto" readonly>
+            <div class="input-group-append">
+                <a class="btn btn-primary border border-dark" href="#ProductosModal" data-toggle="modal">
+                    <i class="fas fa-list"></i> Lista
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="row mt-4">
+    <div class="col-md-12" style="overflow:scroll">
+        <table class="table table-secondary" id="tablaProductosSeleccionados">
+            <thead>
+                <tr>
+                    <th>Quitar</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Costo Unitario $</th>
+                    <th>Subtotal $</th>
+                </tr>
+            </thead>
+            <tbody class="text-dark">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-11 text-right">
+        <h5 class="text-primary font-weight-bold" id="subtotal" style="display: none;"> Subtotal: $0.00 </h5>
+        <h5 class="text-info font-weight-bold" id="iva" style="display: none;"> IVA (19%): $0.00 </h5>
+        <h4 class="text-success font-weight-bold" id="total"> Total: $0.00 </h4>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-12">
+        <label for="comentarios" class="font-weight-bold">Comentarios:</label>
+        <textarea class="form-control border border-dark bg-secondary text-white" id="comentarios" name="comentarios" rows="3" placeholder="Observaciones sobre este ingreso..."></textarea>
+    </div>
+</div>
+
+<div class="row text-center mt-4">
+    <div class="col-12">
+        <button onclick="guardarIngreso()" class="btn btn-success btn-lg btn-block">
+            <i class="fas fa-save"></i> Guardar Ingreso
+        </button>
+    </div>
+</div>
+
+<script>
+    var tablaProductosSeleccionados;
+    // Objeto para manejar los ingresos
+    var ingresos = {
+        items: {
+            total: 0.00,
+            subtotal: 0.00,
+            iva: 0.00,
+            productos: []
+        },
+        calcular: function() {
+            let totalCalculado = 0;
+            $.each(this.items.productos, function(pos, producto) {
+                totalCalculado += parseFloat(producto.subtotal);
+            });
+
+            let desglosar = document.querySelector('#desglosar').checked;
+            if (desglosar) {
+                this.items.subtotal = totalCalculado / 1.19;
+                this.items.iva = totalCalculado - this.items.subtotal;
+                this.items.total = totalCalculado;
+
+                document.getElementById("subtotal").style.display = "block";
+                document.getElementById("iva").style.display = "block";
+                document.getElementById("subtotal").innerHTML = "Subtotal: $" + parseFloat(this.items.subtotal).toFixed(2);
+                document.getElementById("iva").innerHTML = "IVA (19%): $" + parseFloat(this.items.iva).toFixed(2);
+                document.getElementById("total").innerHTML = "Total: $" + parseFloat(this.items.total).toFixed(2);
+            } else {
+                this.items.subtotal = 0.00;
+                this.items.iva = 0.00;
+                this.items.total = totalCalculado;
+
+                document.getElementById("subtotal").style.display = "none";
+                document.getElementById("iva").style.display = "none";
+                document.getElementById("total").innerHTML = "Total: $" + parseFloat(this.items.total).toFixed(2);
+            }
+        },
+        listar: function() {
+            tablaProductosSeleccionados = $('#tablaProductosSeleccionados').DataTable({
+                data: this.items.productos,
+                columns: [
+                    {"data": "id"},
+                    {"data": "nombre"},
+                    {"data": "cantidad"},
+                    {"data": "costo"},
+                    {"data": "subtotal"},
+                ],
+                
+                columnDefs: [
+                    {
+                        targets: [0],
+                        class: "text-center",
+                     render: function(data, type, row) {
+                        return `<button class='btn btn-danger btn-sm' onclick='removerProducto(${data})'> <i class='fas fa-trash'></i> </button>`;
+                    }
+                }, {
+                    targets: [2],
+                    class: "text-center",
+                    render: function(data, type, row) {
+                        return `<input type="number" name="cantidad" class="form-control text-center" value="${row.cantidad}" min="0.01" step="0.01">`;
+                    }
+                }, {
+                    targets: [3],
+                    class: "text-center",
+                    render: function(data, type, row) {
+                        return `<input type="number" name="costo" class="form-control text-center" value="${row.costo}" min="0.01" step="0.01">`;
+                    }
+                }, {
+                    targets: [4],
+                    class: "text-center",
+                    render: function(data, type, row) {
+                        return "$" + parseFloat(data).toFixed(2);
+                    }
+                }],
+                destroy: true,
+                "language": {
+                    "url": "{% static 'index/js/idiom.json' %}"
+                },
+                "lengthMenu": [[10, 25, 50], [10, 25, 50]],
+            });
+        },
+    };
+
+
+    // Autocompletado para búsqueda de productos
+    $(function() {
+        $("#search").autocomplete({
+            source: function(request, response) {
+                $.ajax({
+                    url: window.location.pathname,
+                    type: 'POST',
+                    data: {
+                        csrfmiddlewaretoken: '{{ csrf_token }}',
+                        'action': 'autocomplete',
+                        'term': request.term,
+                        'proveedor_id': document.getElementById('id_proveedor').value, // 🔹 Filtrar por proveedor
+                    },
+                    dataType: 'json',
+                }).done(function(data) {
+                    response(data);
+                }).fail(function(jqXHR, textStatus, errorThrown) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error en búsqueda',
+                        text: textStatus,
+                    });
+                });
+            },
+            delay: 300,
+            minLength: 2,
+            select: function(event, ui) {
+                event.preventDefault();
+                // Verificar si el producto ya está en la lista
+                let existe = false;
+                ingresos.items.productos.forEach(function(producto) {
+                    if (producto.id == ui.item.id) {
+                        existe = true;
+                    }
+                });
+                if (existe) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Producto ya agregado',
+                        text: 'Este producto ya está en la lista'
+                    });
+                } else {
+                    let producto = {
+                        id: ui.item.id,
+                        nombre: ui.item.nombre,
+                        cantidad: 1,
+                        costo: ui.item.costo,
+                        subtotal: parseFloat(ui.item.costo)
+                    };
+                    ingresos.items.productos.push(producto);
+                    ingresos.listar();
+                    ingresos.calcular();
+                }
+                $(this).val('');
+            }
+        });
+    });
+
+    // Función para seleccionar proveedor
+    function seleccionarProveedor(id, nombre) {
+        document.getElementById('id_proveedor').value = id;
+        document.getElementById('proveedor_nombre').value = nombre;
+        // 🔹 Llamar al backend para traer productos de ese proveedor
+        $.ajax({
+            url: window.location.pathname,
+            type: 'POST',
+            data: {
+                csrfmiddlewaretoken: '{{ csrf_token }}',
+                'action': 'get_productos_proveedor',
+                'proveedor_id': id,
+            },
+            dataType: 'json',
+        }).done(function(data) {
+            if (data.success) {
+                // Limpiar tabla y recargar productos
+                let tabla = $('#tablaProductos').DataTable();
+                tabla.clear();
+                data.productos.forEach(function(p) {
+                    tabla.row.add([
+                        p.id,
+                        p.nombre,
+                        p.stock,
+                        "$" + p.costo,
+                        `<button onclick="addProductoList('${p.id}', '${p.nombre}', '${p.costo}')" class="btn btn-success" data-dismiss="modal" type="button"> <i class="fas fa-plus"></i> </button>`
+                    ]);
+                });
+                tabla.draw();
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: data.error
+                });
+            }
+        }).fail(function(jqXHR, textStatus, errorThrown) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error de conexión',
+                text: textStatus + ': ' + errorThrown
+            });
+        });
+    }
+
+    // Función para agregar producto desde la lista modal
+    function addProductoList(id, nombre, costo) {
+        // Verificar si ya existe
+        let existe = false;
+        ingresos.items.productos.forEach(function(producto) {
+            if (producto.id == id) {
+                existe = true;
+            }
+        });
+        if (existe) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Producto ya agregado',
+                text: 'Este producto ya está en la lista'
+            });
+            return;
+        }
+        let producto = {
+            id: id,
+            nombre: nombre,
+            cantidad: 1,
+            costo: parseFloat(costo),
+            subtotal: parseFloat(costo)
+        };
+        ingresos.items.productos.push(producto);
+        ingresos.listar();
+        ingresos.calcular();
+    }
+
+    // Función para limpiar búsqueda
+    function limpiarBusqueda() {
+        document.getElementById('search').value = '';
+    }
+
+    // Función para remover producto
+function removerProducto(id) {
+    ingresos.items.productos = ingresos.items.productos.filter(prod => prod.id != id);
+    ingresos.listar();
+    ingresos.calcular();
+}
+    // Eventos para cambios en cantidad y costo
+    $(document).on('change', "input[name='cantidad']", function() {
+        let cantidad = parseFloat($(this).val()) || 0;
+        let tr = tablaProductosSeleccionados.cell($(this).closest('td, li')).index();
+        ingresos.items.productos[tr.row].cantidad = cantidad;
+        ingresos.items.productos[tr.row].subtotal = parseFloat(ingresos.items.productos[tr.row].costo) * cantidad;
+        ingresos.calcular();
+        ingresos.listar();
+    });
+
+    $(document).on('change', "input[name='costo']", function() {
+        let costo = parseFloat($(this).val()) || 0;
+        let tr = tablaProductosSeleccionados.cell($(this).closest('td, li')).index();
+        ingresos.items.productos[tr.row].costo = costo;
+        ingresos.items.productos[tr.row].subtotal = parseFloat(ingresos.items.productos[tr.row].cantidad) * costo;
+        ingresos.calcular();
+        ingresos.listar();
+    });
+
+    // Función para guardar el ingreso
+    function guardarIngreso() {
+        // Validaciones
+        let fechaValue = document.getElementById("fecha_ingreso").value;
+        if (fechaValue == '') {
+            let hoy = new Date().toISOString().slice(0, 10); // yyyy-mm-dd
+            fechaValue = hoy;
+        }
+        if (document.getElementById("id_proveedor").value == '') {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: "Debe seleccionar un proveedor"
+            });
+            return;
+        }
+        if (ingresos.items.productos.length == 0) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: "Debe agregar al menos un producto"
+            });
+            return;
+        }
+        if (parseFloat(ingresos.items.total) == 0) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: "El total no puede ser cero"
+            });
+            return;
+        }
+        let desglosar = document.querySelector('#desglosar').checked ? 1 : 0;
+        // Mostrar loading
+        Swal.fire({
+            title: 'Guardando...',
+            text: 'Procesando ingreso de productos',
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            willOpen: () => {
+                Swal.showLoading()
+            }
+        });
+
+        // Enviar datos
+
+        $.ajax({
+            url: "{% url 'AddIngreso' %}",
+            type: 'POST',
+            data: {
+                csrfmiddlewaretoken: '{{ csrf_token }}',
+                'action': 'save',
+                'fecha_ingreso': fechaValue,
+                'id_proveedor': document.getElementById("id_proveedor").value,
+                'comentarios': document.getElementById("comentarios").value,
+                'desglosar': desglosar,  // ← ESTA LÍNEA FALTABA
+                'productos_data': JSON.stringify(ingresos.items)
+            },
+            dataType: 'json',
+            }).done(function(data) {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Éxito',
+                        text: 'Ingreso guardado correctamente',
+                        showConfirmButton: true
+                    }).then(() => {
+                        // Redirigir directamente a la lista de ingresos
+                        window.location.href = "{% url 'ingresos' %}";
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.error || 'Ha ocurrido un error'
+                    });
+                }
+            }).fail(function(jqXHR, textStatus, errorThrown) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error de conexión',
+                    text: textStatus + ': ' + errorThrown
+                });
+            });
+
+    }
+
+    // Inicializar tabla vacía al cargar
+    $(document).ready(function() {
+        ingresos.listar();
+        // Inicializar DataTable para productos disponibles
+        $('#tablaProductos').DataTable({
+            "language": {
+                "url": "{% static 'index/js/idiom.json' %}"
+            },
+            "lengthMenu": [
+                [10, 25, 50],
+                [10, 25, 50]
+            ],
+            "pageLength": 10
+        });
+    });
+
+    document.getElementById("desglosar").addEventListener('change', function () {
+        ingresos.calcular();
+    });
+</script>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+    Swal.fire({
+        icon: '{% if message.tags == "success" %}success{% elif message.tags == "error" %}error{% else %}info{% endif %}',
+        title: '{% if message.tags == "success" %}Éxito{% elif message.tags == "error" %}Error{% else %}Información{% endif %}',
+        text: "{{message}}",
+    })
+</script>
+{% endfor %}
+{% endif %}
+{% endblock %}

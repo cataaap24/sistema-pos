@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'index/css/b4.css' %}">
+<script src="{% static 'index/js/b4.js' %}"></script>
+
+<!-- Modal Agregar Proveedor -->
+<div id="AgregarProveedorModal" class="modal" style="overflow: scroll;">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #6f42c1; color: white;">
+                <h5 class="modal-title">Agregar nuevo proveedor</h5>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <form method="POST" action="{% url 'AddProveedor' %}">
+                    {% csrf_token %}
+                    {% for field in form_add %}
+                        <p>{{field.label}} <br> 
+                           {{field|add_class:"form-control text-dark"}}
+                        </p>
+                        {% for error in field.errors %}
+                            <p class="text-danger">{{error}}</p>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form_add.non_field_errors %}
+                        <p class="text-danger">{{error}}</p>
+                    {% endfor %}
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-success">
+                    Agregar
+                </button>
+            </div>
+                </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Proveedor -->
+<div id="EditarProveedorModal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #6f42c1; color: white;">
+                <h5 class="modal-title">Editar Proveedor</h5>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <form method="POST" action="{% url 'EditProveedor' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="id_proveedor_editar" id="id_proveedor_editar">
+                    
+                    <p>Nombre del Proveedor <br>
+                        <input type="text" name="nombre_proveedor" class="form-control text-dark" id="nombre_proveedor_editar" required>
+                    </p>
+                    
+                    <p>Teléfono <br>
+                        <input type="text" name="telefono" class="form-control text-dark" id="telefono_editar">
+                    </p>
+                    
+                    <p>Email <br>
+                        <input type="email" name="email" class="form-control text-dark" id="email_editar">
+                    </p>
+                    
+                    <p>Dirección <br>
+                        <textarea name="direccion" class="form-control text-dark" id="direccion_editar" rows="3"></textarea>
+                    </p>
+                    
+                    {% for error in form_editar.non_field_errors %}
+                        <p class="text-danger">{{ error }}</p>
+                    {% endfor %}
+            </div>
+            <div class="modal-footer bg-dark text-white">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success">Guardar cambios</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar Proveedor -->
+<div id="EliminarProveedorModal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger">
+                <h5 class="modal-title text-white">Eliminar Proveedor</h5>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <p>¿Estás seguro de eliminar este proveedor?</p>
+                <form method="POST" action="{% url 'DeleteProveedor' %}">
+                    {% csrf_token %}
+                    <input type="hidden" id="id_proveedor_eliminar" name="id_proveedor_eliminar">
+            </div>
+            <div class="modal-footer bg-dark text-white">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger">Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contenido Principal -->
+<div class="row">
+    <div class="col-md-12">
+        <h3 class="text-center">Proveedores <i class="fas fa-truck"></i></h3>
+        <div class="col-md-3 pb-2">
+            <a href="#AgregarProveedorModal" data-toggle="modal" data-dismiss="modal">
+                <button type="button" class="btn" style="background-color: #6f42c1; border-color: #6f42c1; color: white;">
+                    <i class="fas fa-plus-circle"></i> Agregar Proveedor
+                </button>
+            </a>
+        </div>
+        
+        <div class="card card-body" style="overflow:scroll">
+            <table class="table table-hover" id="myTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Dirección</th>
+                        <th>Opciones</th>
+                    </tr>
+                </thead>
+                <tbody class="text-dark">
+                    {% for proveedor in proveedores %}
+                    <tr>
+                        <td>{{proveedor.id}}</td>
+                        <td>{{proveedor.nombre_proveedor}}</td>
+                        <td>{{proveedor.telefono|default:"N/A"}}</td>
+                        <td>{{proveedor.email|default:"N/A"}}</td>
+                        <td>{{proveedor.direccion|default:"N/A"|truncatechars:50}}</td>
+                        <td>
+                            <button onclick="editarProveedor('{{proveedor.id}}', '{{proveedor.nombre_proveedor}}', '{{proveedor.telefono}}', '{{proveedor.email}}', '{{proveedor.direccion}}')" 
+                                    class="btn btn-outline-primary btn-sm" 
+                                    data-toggle="modal" 
+                                    href="#EditarProveedorModal"
+                                    title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="eliminarProveedor('{{proveedor.id}}')" 
+                                    class="btn btn-outline-danger btn-sm" 
+                                    data-toggle="modal" 
+                                    href="#EliminarProveedorModal"
+                                    title="Eliminar">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<!-- Mensajes SweetAlert -->
+{% if messages %}
+{% for message in messages %}
+<script>
+    Swal.fire({
+        icon: "{% if message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% elif message.tags == 'info' %}info{% else %}error{% endif %}",
+        title: "{% if message.tags == 'success' %}Éxito{% elif message.tags == 'warning' %}Advertencia{% elif message.tags == 'info' %}Información{% else %}Error...{% endif %}",
+        text: "{{ message }}",
+    })
+</script>
+{% endfor %}
+{% endif %}
+<script>
+// Función para editar proveedor
+function editarProveedor(id, nombre, telefono, email, direccion) {
+    document.getElementById('id_proveedor_editar').value = id;
+    document.getElementById('nombre_proveedor_editar').value = nombre;
+    document.getElementById('telefono_editar').value = telefono;
+    document.getElementById('email_editar').value = email;
+    document.getElementById('direccion_editar').value = direccion;
+}
+
+// Función para eliminar proveedor
+function eliminarProveedor(id) {
+    document.getElementById('id_proveedor_eliminar').value = id;
+}
+</script>
+
+{% endblock %}

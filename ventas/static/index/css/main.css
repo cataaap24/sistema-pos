@@ -1,0 +1,336 @@
+/* ===== Paleta oscuro + lila minimalista ===== */
+:root {
+  --sidebar-bg: #1a001f;   /* Morado muy oscuro casi negro */
+  --navbar-bg: #2a2a2a;    /* Gris oscuro sobrio */
+  --hover-color: #b47eb3;  /* Lila suave */
+  --text-color: #eaeaea;   /* Texto claro */
+  
+  /* Extras */
+  --primary: #8e44ad;      /* Morado brillante */
+  --secondary: #9b59b6;    /* Lila intermedio */
+  --accent: #f3e9f7;       /* Lila pastel muy claro */
+}
+#vmap {
+  width: 500px;
+  height: 400px;
+}
+.bg-purple {
+    background-color: #6f42c1 !important;
+}
+/* ===== Navbar ===== */
+/* Forzar navbar más delgada */
+.main-header {
+  min-height: 38px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Colores personalizados de la paleta */
+.header-info-general {
+  background-color: #895d9c !important;   /* Morado principal */
+  color: #fff !important;
+}
+.navbar-nav.ms-auto {
+  margin-left: auto !important;
+}
+
+.header-productos {
+  background-color: #895d9c !important; /* Lila intermedio */
+  color: #fff !important;
+}
+
+.main-header .navbar-nav .nav-link {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  font-size: 0.85rem;
+}
+
+.main-header .nav-link:hover {
+  color: var(--hover-color) !important;
+  background: transparent !important;
+}
+
+/* ===== Sidebar ===== */
+.main-sidebar {
+  background-color: var(--sidebar-bg) !important;
+}
+
+.main-sidebar .nav-link {
+  color: #cfcfcf !important;
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+  border-radius: 6px;
+  margin: 4px 10px;
+  font-size: 0.9rem;
+}
+
+.main-sidebar .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  color: var(--hover-color) !important;
+}
+
+.main-sidebar .nav-link.active {
+  background-color: var(--primary) !important;
+  color: white !important;
+  font-weight: 600;
+}
+    .bg-lila {
+        background-color: #8A2BE2;
+        color: white;
+    }
+    .bg-lila-light {
+        background-color: #e6d7f5;  /* Lila más claro para mejor contraste */
+        color: black;               /* Texto negro para mejor legibilidad */
+    }
+    .big-checkbox {
+        width: 25px;
+        height: 25px;
+        cursor: pointer;
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(138, 43, 226, 0.2);
+    }
+    .form-control[readonly] {
+        background-color: #e6d7f5 !important;
+        color: black !important;
+    }
+/* Iconos */
+.main-sidebar .nav-icon {
+  margin-right: 6px;
+  font-size: 1rem;
+  opacity: 0.8;
+}
+.text-primary {
+  color: #29183b  !important; /* tu morado */
+}
+/* Brand logo */
+.brand-link {
+  background-color: #100a14 !important;
+  border-bottom: none !important;
+  text-align: center;
+  padding: 12px;
+}
+
+.brand-link .brand-text {
+  color: #fef054;
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+
+.brand-link:hover .brand-text {
+  color: var(--hover-color) !important;
+}
+
+/* ===== Footer ===== */
+.main-footer {
+  background-color: var(--sidebar-bg) !important;
+  color: var(--text-color) !important;
+  border-top: 1px solid #333;
+  padding: 6px;
+  font-size: 0.8rem;
+}
+
+/* ===== Sobrescribir botones de Bootstrap ===== */
+.btn-primary,
+.btn-primary:not(:disabled):not(.disabled),
+.btn-primary:not(:disabled):not(.disabled):active,
+.btn-primary:not(:disabled):not(.disabled).active {
+  background-color: #6f42c1 !important;
+  border-color: #6f42c1 !important;
+  color: #fff !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary.focus,
+.btn-primary:not(:disabled):not(.disabled):hover {
+  background-color: #5936a2 !important;
+  border-color: #5936a2 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+/* ===== Tablas ===== */
+.table {
+  font-size: 0.9rem;
+}
+
+.table thead {
+  background-color: var(--primary);
+  color: #fff;
+}
+
+.table tbody tr:hover {
+  background-color: var(--accent);
+}
+
+/* === Botones personalizados con mayor especificidad === */
+
+/* Botón agregar (principal) - Mayor especificidad */
+button.btn-add,
+.btn-add,
+button[data-toggle="modal"].btn-add {
+  background-color: #6f42c1 !important;
+  background-image: none !important;
+  border: none !important;
+  border-color: #6f42c1 !important;
+  color: #fff !important;
+  padding: 8px 14px !important;
+  border-radius: 6px !important;
+  transition: background-color 0.2s ease !important;
+  text-decoration: none !important;
+  display: inline-block !important;
+  font-weight: 400 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  user-select: none !important;
+  line-height: 1.5 !important;
+  font-size: 1rem !important;
+}
+
+button.btn-add:hover,
+.btn-add:hover,
+button[data-toggle="modal"].btn-add:hover,
+button.btn-add:focus,
+.btn-add:focus,
+button.btn-add:active,
+.btn-add:active {
+  background-color: var(--secondary) !important;
+  border-color: var(--secondary) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+/* Botón cancelar / volver */
+button.btn-cancel,
+.btn-cancel,
+button[data-dismiss="modal"].btn-cancel {
+  background-color: #b71c1c !important;
+  background-image: none !important;
+  border: none !important;
+  border-color: #b71c1c !important;
+  color: #fff !important;
+  padding: 8px 14px !important;
+  border-radius: 6px !important;
+  transition: background-color 0.2s ease !important;
+  text-decoration: none !important;
+  display: inline-block !important;
+  font-weight: 400 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  user-select: none !important;
+  line-height: 1.5 !important;
+  font-size: 1rem !important;
+}
+
+button.btn-cancel:hover,
+.btn-cancel:hover,
+button.btn-cancel:focus,
+.btn-cancel:focus,
+button.btn-cancel:active,
+.btn-cancel:active {
+  background-color: #d32f2f !important;
+  border-color: #d32f2f !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+/* Botones pequeños de acción en tablas */
+button.btn-icon,
+.btn-icon {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  color: var(--text-color) !important;
+  font-size: 1rem !important;
+  margin: 0 2px !important;
+  transition: color 0.2s ease !important;
+  padding: 4px 8px !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+}
+
+button.btn-icon:hover,
+.btn-icon:hover,
+button.btn-icon:focus,
+.btn-icon:focus {
+  color: var(--hover-color) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+/* Modales - Asegurar que se vean bien */
+.modal-content {
+  border-radius: 8px !important;
+}
+
+.modal-header.bg-info {
+  background-color: #6f42c1 !important;
+}
+
+.modal-body.bg-dark {
+  background-color: #2c2c2c !important;
+}
+
+.modal-footer.bg-dark {
+  background-color: #2c2c2c !important;
+}
+
+
+/* Por si alguna columna trae clases de Bootstrap que pintan azul */
+.table thead th {
+  background-color: #5a3e6a  !important;
+  color: #fff !important;
+}
+
+.btn-purple {
+    background-color: #6f42c1;
+    color: white;
+    border: none;
+}
+
+.btn-purple:hover {
+    background-color: #5936a2;
+    color: white;
+}
+
+.modal-lg {
+    max-width: 80%;
+}
+
+@media (max-width: 768px) {
+    .modal-lg {
+        max-width: 95%;
+    }
+}
+
+.card {
+    border: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.table-responsive {
+    max-height: 300px;
+}
+
+#tabla-productos-detalle tr:hover {
+    background-color: #f8f9fa;
+}
+
+.modal-backdrop {
+    opacity: 0.5 !important;
+}
+
+.modal-open {
+    overflow: auto !important;
+}
+
+body.modal-open {
+    padding-right: 0 !important;
+}

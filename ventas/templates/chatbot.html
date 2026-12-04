@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+    .chat-container {
+        max-width: 900px;
+        margin: 0 auto;
+        height: calc(100vh - 150px);
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .chat-header {
+        background: linear-gradient(135deg, #543388 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        text-align: center;
+    }
+    
+    .chat-header h3 {
+        margin: 0;
+        font-size: 24px;
+    }
+    
+    .chat-header p {
+        margin: 5px 0 0 0;
+        font-size: 14px;
+        opacity: 0.9;
+    }
+    
+    .chat-messages {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background: #f8f9fa;
+    }
+    
+    .message {
+        margin-bottom: 15px;
+        display: flex;
+        animation: fadeIn 0.3s;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .message.user {
+        justify-content: flex-end;
+    }
+    
+    .message.bot {
+        justify-content: flex-start;
+    }
+    
+    .message-content {
+        max-width: 70%;
+        padding: 12px 18px;
+        border-radius: 18px;
+        word-wrap: break-word;
+        white-space: pre-wrap;
+    }
+    
+    .message.user .message-content {
+        background: linear-gradient(135deg, #543388 0%, #764ba2 100%);
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+    
+    .message.bot .message-content {
+        background: white;
+        color: #333;
+        border: 1px solid #e0e0e0;
+        border-bottom-left-radius: 4px;
+    }
+    
+    .chat-input-container {
+        padding: 20px;
+        background: white;
+        border-top: 2px solid #e0e0e0;
+    }
+    
+    .chat-input-wrapper {
+        display: flex;
+        gap: 10px;
+    }
+    
+    #chat-input {
+        flex: 1;
+        padding: 12px 18px;
+        border: 2px solid #e0e0e0;
+        border-radius: 25px;
+        font-size: 15px;
+        outline: none;
+        transition: all 0.3s;
+    }
+    
+    #chat-input:focus {
+        border-color: #9666ea;
+    }
+    
+    #send-btn {
+        padding: 12px 30px;
+        background: linear-gradient(135deg, #543388 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+    
+    #send-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    #send-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+    
+    .typing-indicator {
+        display: none;
+        align-items: center;
+        gap: 5px;
+        padding: 10px 18px;
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 18px;
+        width: fit-content;
+    }
+    
+    .typing-indicator.active {
+        display: flex;
+    }
+    
+    .typing-dot {
+        width: 8px;
+        height: 8px;
+        background: #8455be;
+        border-radius: 50%;
+        animation: typing 1.4s infinite;
+    }
+    
+    .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    
+    .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+    
+    @keyframes typing {
+        0%, 60%, 100% {
+            transform: translateY(0);
+        }
+        30% {
+            transform: translateY(-10px);
+        }
+    }
+    
+    .quick-questions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 15px;
+    }
+    
+    .quick-question {
+        padding: 8px 15px;
+        background: white;
+        border: 2px solid #9b66ea;
+        color: #a666ea;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.3s;
+    }
+    
+    .quick-question:hover {
+        background: #ac66ea;
+        color: white;
+    }
+</style>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <h3><i class="fas fa-robot"></i> Asistente Inteligente</h3>
+        <p>Análisis predictivo y recomendaciones para tu negocio</p>
+    </div>
+    
+    <div class="chat-messages" id="chat-messages">
+        <!-- Mensaje de bienvenida -->
+        <div class="message bot">
+            <div class="message-content">
+                <strong>🤖 ¡Hola!</strong> Soy tu asistente de análisis de datos.
+                
+                Puedo ayudarte con:
+                • 📊 Análisis de ventas
+                • 🔮 Predicciones futuras
+                • 📦 Estado de inventario
+                • 👥 Mejores clientes
+                • 💰 Márgenes de utilidad
+                • 💡 Recomendaciones inteligentes
+                
+                ¿En qué puedo ayudarte hoy?
+            </div>
+        </div>
+        
+        <!-- Preguntas rápidas -->
+        <div class="quick-questions">
+            <div class="quick-question" onclick="enviarPregunta('¿Cuáles son los productos más vendidos?')">
+                🏆 Más vendidos
+            </div>
+            <div class="quick-question" onclick="enviarPregunta('¿Qué productos tienen bajo stock?')">
+                📦 Stock bajo
+            </div>
+            <div class="quick-question" onclick="enviarPregunta('Predice las ventas de la próxima semana')">
+                🔮 Predicción
+            </div>
+            <div class="quick-question" onclick="enviarPregunta('¿Quiénes son mis mejores clientes?')">
+                👑 Top clientes
+            </div>
+            <div class="quick-question" onclick="enviarPregunta('Dame recomendaciones')">
+                💡 Recomendaciones
+            </div>
+        </div>
+    </div>
+    
+    <div class="chat-input-container">
+        <div class="chat-input-wrapper">
+            <input type="text" 
+                   id="chat-input" 
+                   placeholder="Escribe tu pregunta aquí..."
+                   onkeypress="handleKeyPress(event)">
+            <button id="send-btn" onclick="enviarMensaje()">
+                <i class="fas fa-paper-plane"></i> Enviar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const chatMessages = document.getElementById('chat-messages');
+const chatInput = document.getElementById('chat-input');
+const sendBtn = document.getElementById('send-btn');
+
+// Obtener CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+const csrftoken = getCookie('csrftoken');
+
+function agregarMensaje(contenido, tipo) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${tipo}`;
+    
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
+    contentDiv.textContent = contenido;
+    
+    messageDiv.appendChild(contentDiv);
+    chatMessages.appendChild(messageDiv);
+    
+    // Scroll al último mensaje
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function mostrarIndicadorEscribiendo() {
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message bot';
+    typingDiv.id = 'typing-indicator';
+    
+    typingDiv.innerHTML = `
+        <div class="typing-indicator active">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+        </div>
+    `;
+    
+    chatMessages.appendChild(typingDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function ocultarIndicadorEscribiendo() {
+    const typingDiv = document.getElementById('typing-indicator');
+    if (typingDiv) {
+        typingDiv.remove();
+    }
+}
+
+async function enviarMensaje() {
+    const pregunta = chatInput.value.trim();
+    
+    if (!pregunta) return;
+    
+    // Agregar mensaje del usuario
+    agregarMensaje(pregunta, 'user');
+    chatInput.value = '';
+    
+    // Deshabilitar input
+    sendBtn.disabled = true;
+    chatInput.disabled = true;
+    
+    // Mostrar indicador de escritura
+    mostrarIndicadorEscribiendo();
+    
+    try {
+        const response = await fetch('{% url "chatbot_api" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({ pregunta: pregunta })
+        });
+        
+        const data = await response.json();
+        
+        // Simular delay para parecer más natural
+        setTimeout(() => {
+            ocultarIndicadorEscribiendo();
+            agregarMensaje(data.respuesta || 'Lo siento, hubo un error.', 'bot');
+            
+            // Rehabilitar input
+            sendBtn.disabled = false;
+            chatInput.disabled = false;
+            chatInput.focus();
+        }, 500);
+        
+    } catch (error) {
+        console.error('Error:', error);
+        ocultarIndicadorEscribiendo();
+        agregarMensaje('❌ Error al procesar la solicitud. Intenta de nuevo.', 'bot');
+        sendBtn.disabled = false;
+        chatInput.disabled = false;
+    }
+}
+
+function enviarPregunta(pregunta) {
+    chatInput.value = pregunta;
+    enviarMensaje();
+}
+
+function handleKeyPress(event) {
+    if (event.key === 'Enter') {
+        enviarMensaje();
+    }
+}
+
+// Auto-focus en el input al cargar
+document.addEventListener('DOMContentLoaded', function() {
+    chatInput.focus();
+});
+</script>
+
+{% endblock %}

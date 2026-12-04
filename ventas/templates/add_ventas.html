@@ -1,0 +1,691 @@
+{% extends "base.html" %}
+
+{% load static %}
+{% load widget_tweaks %} <!-- Para personalizar formularios -->
+{% load humanize %}
+
+{% block content %}
+
+<div id="MaterialesModal" class="modal bd-example-modal-lg" style="overflow: scroll;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info">
+                <h3 class="modal-title text-dark">Agregar Material</h3>
+            </div>
+            <div class="modal-body" style="overflow:scroll; max-height: 450px;">
+                <table class="table table-hover" id="myTable">
+                    <thead>
+                        <tr>
+                            <th>Imagen</th>
+                            <th># ID</th>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th>Precio $</th>
+                            <th>Agregar</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                        {% for i in productos_lista %}
+                        <tr>
+                            <td class="text-center">
+                                {% if i.imagen %}
+                                    <img src="{{ i.imagen.url }}" alt="{{ i.nombre }}" 
+                                         class="img-thumbnail product-image" 
+                                         style="width: 50px; height: 50px; object-fit: cover;">
+                                {% else %}
+                                    <div class="no-image-placeholder d-flex align-items-center justify-content-center"
+                                         style="width: 50px; height: 50px; background-color: #f0e6f5; border-radius: 4px;">
+                                        <i class="fas fa-box text-muted"></i>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>{{ i.id }}</td>
+                            <td>{{ i.nombre }}</td>
+                            <td>
+                                {% if i.tipo %}
+                                  {{ i.tipo.nombre }}
+                                {% else %}
+                                  N/A
+                                {% endif %}
+                            </td>
+                            <td>$ {{ i.precio }}</td>
+                            <td>
+                                <button onclick="addProductList('{{ i.id }}', '{{ i.nombre }}','{{ i.precio }}')"
+                                    class="btn btn-success" data-dismiss="modal" type="button">
+                                    <i class="fas fa-share-square"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">
+                    Cerrar
+                    <i class="fas fa-window-close"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="ClientesModal" class="modal bd-example-modal-lg" style="overflow: scroll;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info">
+                <h3 class="modal-title text-dark">Seleccionar Cliente</h3>
+            </div>
+            <div class="modal-body" style="overflow:scroll; max-height: 450px;">
+                <div class="mb-3">
+                    <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#AgregarClienteModal" data-dismiss="modal">
+                        <i class="fas fa-user-plus mr-2"></i>Agregar Nuevo Cliente
+                    </button>
+                    
+                </div>
+                <table class="table table-hover" id="table2">
+                    <thead>
+                        <tr>
+                            <th># ID</th>
+                            <th>Cédula</th>
+                            <th>Nombre</th>
+                            <th>Seleccionar</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark">
+                        {% for i in clientes_lista %}
+                        <tr>
+                            <td>{{ i.id }}</td>
+                            <td>{{ i.cedula }}</td>
+                            <td>{{ i.nombre }}</td>
+                            <td>
+                                <button onclick="seleccionarCliente('{{ i.id }}', '{{ i.cedula }}', '{{ i.nombre }}')" class="btn btn-success"
+                                    data-dismiss="modal" type="button">
+                                    <i class="fas fa-share-square"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-danger" data-dismiss="modal">
+                    Cerrar
+                    <i class="fas fa-window-close"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal Agregar Cliente -->
+<div id="AgregarClienteModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-plus mr-2"></i>Agregar nuevo cliente
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body bg-dark text-white">
+                <form method="POST" id="formAgregarCliente">  
+                    {% csrf_token %}
+                    {% for field in add_cliente_form %} 
+                    <div class="form-group">
+                        <label>{{ field.label }}</label>
+                        {{ field|add_class:"form-control" }} <!-- ← Agrega clase Bootstrap -->
+                        {% for error in field.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    {% for error in add_cliente_form.non_field_errors %} 
+                    <div class="alert alert-danger">{{ error }}</div>
+                    {% endfor %}
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    Agregar
+                </button>
+            </div>
+                </form>
+        </div>
+    </div>
+</div>
+
+<div id="ConfirmacionModal" class="modal bd-example-modal-lg">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info">
+                <h3 class="modal-title text-dark">Confirmar Pago</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="metodo_pago">Método de Pago:</label>
+                    <div class="input-group">
+                        <select class="form-control" id="metodo_pago" name="metodo_pago" required>
+                            {% for metodo in metodos_pago %}
+                                <option value="{{ metodo.id }}">{{ metodo.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="input-group-append">
+                            <button type="button" class="btn btn-success" id="btn_calculadora" 
+                                    onclick="abrirCalculadora()" style="display:none;">
+                                <i class="fas fa-calculator"></i> Calcular Cambio
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-danger btn-lg" data-dismiss="modal">
+                    Cerrar <i class="fas fa-window-close"></i>
+                </button>
+                <button onclick="saveData()" id="btn" class="btn btn-success btn-lg">
+                    Agregar Venta <i class="fas fa-money-bill"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal de Calculadora de Cambio -->
+<div id="CalculadoraModal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success">
+                <h4 class="modal-title text-white">Calculadora de Cambio</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="monto_total_calc">Total a Pagar:</label>
+                    <input type="text" class="form-control text-center font-weight-bold" 
+                           id="monto_total_calc" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="efectivo_recibido">Efectivo Recibido:</label>
+                    <input type="number" class="form-control text-center" 
+                           id="efectivo_recibido" 
+                           placeholder="Ingrese el monto recibido"
+                           step="0.01"
+                           min="0">
+                </div>
+                <div class="form-group">
+                    <label for="cambio_devolver">Cambio a Devolver:</label>
+                    <input type="text" class="form-control text-center font-weight-bold text-success" 
+                           id="cambio_devolver" 
+                           readonly
+                           style="font-size: 1.5rem;">
+                </div>
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    Cerrar <i class="fas fa-times"></i>
+                </button>
+                <button type="button" class="btn btn-success" onclick="limpiarCalculadora()">
+                    Limpiar <i class="fas fa-eraser"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-4">
+        <div class="input-group">
+            <div class="input-group-append pr-1">
+                <h6>Fecha: </h6>
+            </div>
+            <input required type="date" class="form-control border border-dark bg-lila-light text-dark" name="fecha"
+                id="fecha" value="{{ HOY }}">
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="input-group">
+            <div class="input-group-text bg-lila-light">
+                <h6 class="text-dark mb-0 mr-2">¿Discriminar IVA?:</h6>
+            </div>
+            <div class="form-control bg-lila-light border-dark d-flex align-items-center justify-content-center">
+                <input type="checkbox" name="desglosar" id="desglosar" class="big-checkbox">
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="input-group" id="div-cliente">
+            <div class="input-group-append pr-1">
+                <h6>Cliente: </h6><input type="hidden" name="id_cliente" id="id_cliente" value="1" readonly>
+            </div>
+            <input type="text" class="form-control border border-dark bg-lila-light text-dark"
+                value="{{ cliente.nombre }}" id="cliente" name="cliente" readonly>
+            <div class="input-group-append">
+                <a class="btn btn-primary" href="#ClientesModal" data-toggle="modal" data-dismiss="modal">
+                    <i class="fas fa-user-edit"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mt-5">
+    <div class="col-md-12 pb-2 mb-2">
+        <div class="input-group">
+            <div class="input-group-append mr-2">
+                Agregar producto:
+            </div>
+            <!-- Campo solo para mostrar el producto seleccionado -->
+            <input type="text" class="form-control border border-dark" 
+                   placeholder="Seleccione un producto de la lista" 
+                   id="producto_seleccionado" name="producto_seleccionado" 
+                   readonly>
+            <div class="input-group-append">
+                <a class="btn btn-primary ml-2 border border-dark" href="#MaterialesModal" data-toggle="modal">
+                    <i class="nav-icon fas fa-boxes"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <link rel="stylesheet" href="{% static 'index/css/b4.css' %}">
+    <script src="{% static 'index/js/b4.js' %}"></script>
+    <div class="col-md-12" style="overflow:scroll">
+        <table class="table table-hover" id="tableproductos">
+            <thead class="bg-lila text-white">
+                <tr>
+                    <th>Quitar</th>
+                    <th>Nombre</th>
+                    <th>Cantidad</th>
+                    <th>Precio {{ empresa.moneda }}</th>
+                    <th>Subtotal {{ empresa.moneda }}</th>
+                </tr>
+            </thead>
+            <tbody class="text-dark">
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="row mt-3">
+    <div class="col-11 text-right">
+        <h5 class="text-primary font-weight-bold" id="subtotal" style="display: none;"> Subtotal: $0.00 </h5>
+        <h5 class="text-info font-weight-bold" id="iva" style="display: none;"> IVA (19%): $0.00 </h5>
+        <h5 class="text-danger font-weight-bold" id="total"> Total: $0.00 </h5>
+    </div>
+</div>
+<div class="row text-center mt-4">
+    <div class="col-12">
+        <button data-toggle="modal" href="#ConfirmacionModal" class="btn btn-success btn-block">Agregar Venta <i
+                class="fas fa-money-bill"></i></button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <label for="comentarios" class="form-control bg-lila text-white">Comentarios: </label>
+        <textarea class="form-control border border-dark bg-lila-light text-dark" id="comentarios"
+            name="comentarios" rows="2" cols="6"></textarea>
+    </div>
+</div>
+
+<script>
+  var tableproductos;
+  // Objeto para el manejo de productos
+  var verts = {
+      items: {
+          total: 0.00,
+          subtotal: 0.00,
+          iva: 0.00,
+          productos: []
+      },
+      calculate: function () {
+         // 1. SUMAR TODOS LOS SUBTOTALES
+          let calculatedtotal = 0;
+          $.each(this.items.productos, function (pos, dict) {
+              calculatedtotal += parseFloat(dict.subtotal);
+          });
+        // 2. VERIFICAR SI DESGLOSA IVA
+          let desglosar = document.querySelector('#desglosar').checked;
+          if (desglosar) {
+              this.items.subtotal = calculatedtotal / 1.19;
+              this.items.iva = calculatedtotal - this.items.subtotal;
+              this.items.total = parseFloat(calculatedtotal);
+             // Mostrar ambos valores
+              document.getElementById("subtotal").style.display = "block";
+              document.getElementById("iva").style.display = "block";
+               // Formatear con símbolo de dólar 
+              document.getElementById("subtotal").innerHTML = "Subtotal " + parseFloat(this.items.subtotal).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+              document.getElementById("iva").innerHTML = "IVA (19%) " + parseFloat(this.items.iva).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+              document.getElementById("total").innerHTML = "Total " + parseFloat(this.items.total).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+          } else {
+              document.getElementById("subtotal").style.display = "none";
+              document.getElementById("iva").style.display = "none";
+              this.items.total = parseFloat(calculatedtotal);
+               // Formatear con variable empresa.moneda de Django
+              document.getElementById("total").innerHTML = "Total {{ empresa.moneda }}" + parseFloat(this.items.total).toFixed(2);
+          }
+      },
+      list: function () {
+          tableproductos = $('#tableproductos').DataTable({
+              data: this.items.productos, // Fuente de datos
+              columns: [
+                  { "data": "id" },
+                  { "data": "nombre" },
+                  { "data": "cantidad" },
+                  { "data": "precio" },
+                  { "data": "subtotal" },
+              ],
+              columnDefs: [
+                  { //Renderiza: Botón rojo con ícono de basura
+                      targets: [0],
+                      class: "text-center",
+                      render: function (data, type, row) {
+                          return `<button class="btn btn-danger btn-sm" onclick="removeProducto(${data})">
+                                      <i class="fas fa-trash"></i>
+                                  </button>`;
+                      }
+                  },
+                  { //Renderiza: Input numérico editable
+                      targets: [2],
+                      class: "text-right",
+                      render: function (data, type, row) {
+                          return `<input type="number" name="cant" class="form-control text-center" value="${row.cantidad}">`;
+                      }
+                  },
+                  {
+                      targets: [3],
+                      class: "text-center",
+                      render: function (data, type, row) {
+                          return `<input type="number" name="price" class="form-control text-center" value="${row.precio}">`;
+                      }
+                  },
+                  {
+                      targets: [4],
+                      class: "text-center",
+                      render: function (data, type, row) {
+                          return "{{ empresa.moneda }}" + parseFloat(data).toFixed(2);
+                      }
+                  },
+              ],
+              destroy: true,
+              "language": {
+                  "url": "{% static 'index/js/idiom.json' %}"
+              },
+              "lengthMenu": [[10, 25, 50], [10, 25, 50]],
+          });
+      },
+  };
+
+  // Función para eliminar producto
+  function removeProducto(id) {
+      verts.items.productos = verts.items.productos.filter(prod => prod.id != id);
+      verts.list();
+      verts.calculate();
+  }
+
+  // Autocomplete
+  $(function () {
+      $("#search").autocomplete({
+          source: function (request, response) {
+              $.ajax({
+                  url: window.location.pathname,
+                  type: 'POST',
+                  data: {
+                      csrfmiddlewaretoken: '{{ csrf_token }}',
+                      'action': 'autocomplete',
+                      'term': request.term,
+                  },
+                  dataType: 'json',
+              }).done(function (data) {
+                  response(data);
+              }).fail(function (jqXHR, textStatus, errorThrown) {
+                  Swal.fire({
+                      icon: 'error',
+                      title: 'Oops...',
+                      text: textStatus,
+                      footer: errorThrown
+                  });
+              });
+          },
+          delay: 300,
+          minLength: 2,
+          select: function (event, ui) {
+              event.preventDefault();
+              console.clear();
+              producto = {
+                  id: ui.item.id,
+                  nombre: ui.item.nombre,
+                  cantidad: 1,
+                  precio: ui.item.precio,
+                  subtotal: ui.item.precio
+              }
+              verts.items.productos.push(producto);
+              verts.list();
+              verts.calculate();
+              $(this).val('');
+          }
+      });
+  });
+
+  // Guardar datos
+  function saveData() {
+    // 1. Validar fecha (usar hoy si está vacía)
+      let fechaValue = document.getElementById("fecha").value;
+      if (fechaValue == '') {
+          let hoy = new Date().toISOString().slice(0, 10);
+          fechaValue = hoy;
+      }
+        // 2. Validar cliente
+      if (document.getElementById("cliente").value == ''){
+          Swal.fire({icon: 'error', text: "Cliente no válido"});
+          return;
+      }  // 3. Validar que hay productos
+      if (parseFloat(verts.items.total) == 0) {
+          Swal.fire({icon: 'error', text: "No hay ningún producto agregado a la lista"});
+          return;
+      }
+      activarEspera();
+      let desglosar = document.querySelector('#desglosar').checked ? 1 : 0;
+      $.ajax({
+          url: "{% url 'AddVenta' %}",
+          type: 'POST',
+          data: {
+              csrfmiddlewaretoken: '{{ csrf_token }}',
+              'action': 'save',
+              'fecha': fechaValue,
+              'id_cliente': document.getElementById("id_cliente").value,
+              'cliente': document.getElementById("cliente").value,
+              'comentarios': document.getElementById("comentarios").value,
+              'desglosar': desglosar,
+              'metodo_pago': document.getElementById("metodo_pago").value,
+              'verts': JSON.stringify(verts.items),
+          },
+          dataType: 'json',
+      }).done(function (data) {
+          if (data.success) {
+              desactivarEspera(); 
+              window.open("{% url 'ExportPDF' %}" + data.id + "/" + data.desglosar_iva, '_blank'); // 1. Abrir PDF en nueva pestaña
+              location.reload(); // 2. Recargar página para limpiar formulario
+          } else if (data.error) {
+              desactivarEspera(); 
+              Swal.fire({icon: 'error', title: 'Error', text: data.error});
+          }
+        }).fail(function (jqXHR, textStatus, errorThrown) {
+            desactivarEspera(); // ← ADD THIS LINE FOR NETWORK ERRORS TOO
+            Swal.fire({
+                icon: 'error',
+                title: 'Oops...',
+                text: 'Request failed: ' + textStatus
+            });
+        });
+}
+    // eventos cambios en cantidad y precio
+  $('#tableproductos tbody')
+      .on('change', "input[name='cant']", function () {
+          console.clear();
+        // 1. Obtener nueva cantidad
+          let cant = parseInt($(this).val());
+          if (isNaN(cant)) {
+              cant = 0;
+          }
+          // 2. Encontrar la fila modificada
+          var tr = tableproductos.cell($(this).closest('td, li')).index();
+          // 3. Actualizar datos en el objeto verts
+          verts.items.productos[tr.row].cantidad = cant;
+          verts.items.productos[tr.row].subtotal = parseFloat(verts.items.productos[tr.row].precio) * parseFloat(cant);
+          // 4. Recalcular y rerenderizar
+          verts.calculate();
+          verts.list();
+      }) 
+      .on('change', "input[name='price']", function () {
+          console.clear();
+          let precioE = parseFloat($(this).val());
+          if (isNaN(precioE)) {
+              precioE = 0;
+          }
+          var tr = tableproductos.cell($(this).closest('td, li')).index();
+          verts.items.productos[tr.row].precio = precioE;
+          verts.items.productos[tr.row].subtotal = parseFloat(verts.items.productos[tr.row].cantidad) * parseFloat(precioE);
+          verts.calculate();
+          verts.list();
+      });
+
+  // Agregar desde la lista
+  function addProductList(id_producto, nombre_producto, precio_producto) {
+      producto = {
+          id: id_producto,
+          nombre: nombre_producto,
+          cantidad: 1,
+          precio: precio_producto,
+          subtotal: precio_producto,
+      }
+      verts.items.productos.push(producto);
+      verts.list();
+      verts.calculate();
+  };
+
+  // Evento para el checkbox
+  document.getElementById("desglosar").addEventListener('change', function() {
+      verts.calculate();
+  });
+
+  function calcularCambio() {
+    let total = parseFloat(verts.items.total);
+    let efectivoRecibido = parseFloat(document.getElementById("efectivo_recibido").value) || 0;
+    let cambio = efectivoRecibido - total;
+    
+    let cambioElement = document.getElementById("cambio_devolver");
+    if (cambio < 0) {
+        cambioElement.value = "Falta: $" + Math.abs(cambio).toFixed(2);
+        cambioElement.className = "form-control text-center font-weight-bold text-danger";
+    } else {
+        cambioElement.value = "$" + cambio.toFixed(2);
+        cambioElement.className = "form-control text-center font-weight-bold text-success";
+    }
+}
+
+// Función para abrir la calculadora
+function abrirCalculadora() {
+    document.getElementById("monto_total_calc").value = "$" + parseFloat(verts.items.total).toFixed(2);
+    document.getElementById("efectivo_recibido").value = "";
+    document.getElementById("cambio_devolver").value = "$0.00";
+    $('#CalculadoraModal').modal('show');
+}
+
+// Función para limpiar la calculadora
+function limpiarCalculadora() {
+    document.getElementById("efectivo_recibido").value = "";
+    document.getElementById("cambio_devolver").value = "$0.00";
+    document.getElementById("cambio_devolver").className = "form-control text-center font-weight-bold text-success";
+}
+
+// Event listener para calcular en tiempo real
+$(document).ready(function() {
+    $('#efectivo_recibido').on('input', function() {
+        calcularCambio();
+    });
+    
+    // Mostrar/ocultar botón de calculadora según método de pago
+    $('#metodo_pago').on('change', function() {
+        let metodoPagoText = $('#metodo_pago option:selected').text().toLowerCase();
+        if (metodoPagoText.includes('efectivo')) {
+            $('#btn_calculadora').show(); //  // Solo para efectivo
+        } else {
+            $('#btn_calculadora').hide();
+        }
+    });
+});
+
+</script>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+    Swal.fire({
+        icon: "{% if message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% elif message.tags == 'info' %}info{% else %}error{% endif %}",
+        title: "{% if message.tags == 'success' %}Éxito{% elif message.tags == 'warning' %}Advertencia{% elif message.tags == 'info' %}Información{% else %}Error...{% endif %}",
+        text: "{{ message }}",
+    })
+</script>
+{% endfor %}
+{% endif %}
+
+<style>
+#efectivo_recibido {
+    font-size: 1.2rem;
+}
+
+#cambio_devolver {
+    font-size: 1.5rem;
+    background-color: #f8f9fa;
+}
+
+#monto_total_calc {
+    font-size: 1.2rem;
+    background-color: #e9ecef;
+}
+
+/* Modales personalizados con paleta morada/lila */
+#ConfirmacionModal .modal-header,
+#CalculadoraModal .modal-header {
+    background-color: #8e44ad !important; /* Morado principal */
+    border-bottom: 2px solid #6f42c1;
+}
+
+#ConfirmacionModal .modal-header .modal-title,
+#CalculadoraModal .modal-header .modal-title {
+    color: #ffffff !important;
+}
+
+#ConfirmacionModal .modal-footer,
+#CalculadoraModal .modal-footer {
+    background-color: #1a001f !important; /* Morado muy oscuro */
+    border-top: 2px solid #6f42c1;
+}
+
+#CalculadoraModal .modal-body {
+    background-color: #f3e9f7; /* Lila pastel muy claro */
+}
+
+#CalculadoraModal .modal-body label {
+    color: #1a001f;
+    font-weight: 600;
+}
+
+/* Botón calculadora con estilo morado */
+#btn_calculadora {
+    background-color: #9b59b6 !important; /* Lila intermedio */
+    border-color: #9b59b6 !important;
+    color: white !important;
+}
+
+#btn_calculadora:hover {
+    background-color: #8e44ad !important;
+    border-color: #8e44ad !important;
+}
+</style>
+{% endblock %}

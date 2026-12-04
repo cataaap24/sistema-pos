@@ -1,0 +1,832 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        --warning-gradient: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+        --info-gradient: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+    }
+
+    .dashboard-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        border: none;
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+
+    .metric-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        border: none;
+        transition: all 0.3s ease;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .metric-card.success::before { background: var(--success-gradient); }
+    .metric-card.warning::before { background: var(--warning-gradient); }
+    .metric-card.danger::before { background: var(--danger-gradient); }
+    .metric-card.info::before { background: var(--info-gradient); }
+
+    .metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    }
+
+    .metric-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+    }
+
+    .metric-icon.primary { background: var(--primary-gradient); }
+    .metric-icon.success { background: var(--success-gradient); }
+    .metric-icon.warning { background: var(--warning-gradient); color: #333; }
+    .metric-icon.danger { background: var(--danger-gradient); }
+    .metric-icon.info { background: var(--info-gradient); }
+
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2d3436;
+        margin: 0;
+    }
+
+    .metric-label {
+        color: #636e72;
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin: 0;
+    }
+
+    .section-title {
+        color: #2d3436;
+        font-weight: 700;
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+
+    .section-title::after {
+        content: '';
+        position: absolute;
+        bottom: -5px;
+        left: 0;
+        width: 50px;
+        height: 3px;
+        background: var(--primary-gradient);
+        border-radius: 2px;
+    }
+
+    .product-item {
+        background: white;
+        border-radius: 15px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        border-left: 4px solid transparent;
+    }
+
+    .product-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+
+    .product-item.best-seller { border-left-color: #00b894; }
+    .product-item.low-stock { border-left-color: #e17055; }
+
+    .badge-custom {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.8rem;
+    }
+
+    .badge-success-custom {
+        background: linear-gradient(135deg, #00b894, #55a3ff);
+        color: white;
+    }
+
+    .loading-skeleton {
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: loading 1.5s infinite;
+        border-radius: 10px;
+    }
+
+    @keyframes loading {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    .chart-container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        padding: 1.5rem;
+    }
+
+    .refresh-btn {
+        background: var(--primary-gradient);
+        border: none;
+        color: white;
+        border-radius: 12px;
+        padding: 0.7rem 1.5rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .refresh-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        color: white;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: #636e72;
+    }
+
+    .no-data i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+</style>
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h2 mb-0 text-dark fw-bold">Dashboard POS</h1>
+                <p class="text-muted mb-0">Resumen rápido del negocio</p>
+            </div>
+            <button class="btn refresh-btn" onclick="loadDashboard()">
+                <i class="fas fa-sync-alt me-2"></i>
+                Actualizar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- PRIMERA FILA: Ventas -->
+<div class="row mb-4">
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">Ventas Hoy</p>
+                        <h3 class="metric-value" id="ventasHoy">
+                            <span class="loading-skeleton" style="width: 60px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon primary">
+                        <i class="fas fa-cash-register"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card success">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">Subtotal Ventas</p>
+                        <h3 class="metric-value" id="subtotalVentas">
+                            <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon success">
+                        <i class="fas fa-receipt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card warning">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">IVA Ventas</p>
+                        <h3 class="metric-value" id="ivaGenerado">
+                            <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon warning">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card info">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">Total Ventas</p>
+                        <h3 class="metric-value" id="totalVentas">
+                            <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon info">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SEGUNDA FILA: Inventario y Compras -->
+<div class="row mb-4">
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card info">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">Valor Inventario</p>
+                        <h3 class="metric-value" id="valorInventario">
+                            <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon info">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card success">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">Subtotal Compras</p>
+                        <h3 class="metric-value" id="subtotalCompras">
+                            <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon success">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card warning">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">IVA Compras</p>
+                        <h3 class="metric-value" id="ivaCompras">
+                            <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon warning">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 mb-4">
+        <div class="card metric-card danger">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="metric-label">Total Compras</p>
+                        <h3 class="metric-value" id="totalCompras">
+                            <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                        </h3>
+                    </div>
+                    <div class="metric-icon danger">
+                        <i class="fas fa-shopping-bag"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TERCERA FILA: Métricas adicionales + Productos Vendidos Hoy -->
+<div class="row mb-4">
+    <!-- Columna izquierda: 4 tarjetas -->
+    <div class="col-lg-4">
+        <div class="mb-4">
+            <div class="card metric-card info">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="metric-label">Total Productos</p>
+                            <h3 class="metric-value" id="totalProductos">
+                                <span class="loading-skeleton" style="width: 60px; height: 40px; display:inline-block;"></span>
+                            </h3>
+                        </div>
+                        <div class="metric-icon info">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <div class="card metric-card danger">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="metric-label">Stock Bajo</p>
+                            <h3 class="metric-value" id="stockBajo">
+                                <span class="loading-skeleton" style="width: 40px; height: 40px; display:inline-block;"></span>
+                            </h3>
+                        </div>
+                        <div class="metric-icon danger">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <div class="card metric-card success">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="metric-label">Ganancias Totales</p>
+                            <h3 class="metric-value" id="gananciasTotales">
+                                <span class="loading-skeleton" style="width: 80px; height: 40px; display:inline-block;"></span>
+                            </h3>
+                        </div>
+                        <div class="metric-icon success">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <div class="card metric-card">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <p class="metric-label">Total Clientes</p>
+                            <h3 class="metric-value" id="totalClientes">
+                                <span class="loading-skeleton" style="width: 60px; height: 40px; display:inline-block;"></span>
+                            </h3>
+                        </div>
+                        <div class="metric-icon primary">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna derecha: Gráfico Productos Vendidos Hoy -->
+    <div class="col-lg-8">
+        <div class="chart-container">
+            <h4 class="section-title">
+                <i class="fas fa-chart-pie text-primary me-2"></i>
+                Productos Vendidos Hoy
+            </h4>
+            <div style="min-height: 350px; display:flex; align-items:center; justify-content:center;">
+                <canvas id="productosHoyChart" width="400" height="400"></canvas>
+                <div id="productosHoyNoData" style="display:none; text-align:center; color:#666;">
+                    <i class="fas fa-box-open" style="font-size:28px; opacity:0.4;"></i>
+                    <div>No hay ventas hoy</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Productos más vendidos y Stock bajo -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-body p-4">
+                <h4 class="section-title">
+                    <i class="fas fa-trophy text-warning me-2"></i>
+                    Productos Más Vendidos
+                </h4>
+                <div id="productosMasVendidos">
+                    <div class="product-item">
+                        <div class="loading-skeleton" style="width: 100%; height: 80px;"></div>
+                    </div>
+                    <div class="product-item">
+                        <div class="loading-skeleton" style="width: 100%; height: 80px;"></div>
+                    </div>
+                    <div class="product-item">
+                        <div class="loading-skeleton" style="width: 100%; height: 80px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <div class="card dashboard-card">
+            <div class="card-body p-4">
+                <h4 class="section-title">
+                    <i class="fas fa-exclamation-circle text-danger me-2"></i>
+                    Productos con Stock Bajo
+                </h4>
+                <div id="productosStockBajo">
+                    <div class="product-item">
+                        <div class="loading-skeleton" style="width: 100%; height: 80px;"></div>
+                    </div>
+                    <div class="product-item">
+                        <div class="loading-skeleton" style="width: 100%; height: 80px;"></div>
+                    </div>
+                    <div class="product-item">
+                        <div class="loading-skeleton" style="width: 100%; height: 80px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Métodos de Pago (solo mitad izquierda) -->
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="chart-container">
+            <h4 class="section-title">
+                <i class="fas fa-credit-card text-success me-2"></i>
+                Métodos de Pago
+            </h4>
+            <div style="min-height: 300px; display:flex; align-items:center; justify-content:center;">
+                <canvas id="metodosPagoChart" width="400" height="300"></canvas>
+                <div id="metodosPagoNoData" style="display:none; text-align:center; color:#666;">
+                    <i class="fas fa-wallet" style="font-size:28px; opacity:0.4;"></i>
+                    <div>No hay datos de métodos de pago</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ventas de los últimos 7 días (fila completa) -->
+<div class="row">
+    <div class="col-12">
+        <div class="chart-container">
+            <h4 class="section-title">
+                <i class="fas fa-chart-line text-info me-2"></i>
+                Ventas de los Últimos 7 Días
+            </h4>
+            <canvas id="ventasChart" width="400" height="120"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let ventasChart;
+    let productosHoyChart;
+    let metodosPagoChart;
+
+    function loadDashboard() {
+        $.ajax({
+            url: '{% url "dashboard_api" %}',
+            type: 'GET',
+            dataType: 'json',
+            beforeSend: showLoadingState,
+            success: function(response) {
+                if (response.success) {
+                    updateDashboard(response.data);
+                } else {
+                    showError('Error al cargar los datos: ' + response.error);
+                }
+            },
+            error: function(xhr, status, error) {
+                showError('Error de conexión: ' + error);
+            }
+        });
+    }
+
+    function showLoadingState() {}
+
+    function updateDashboard(data) {
+        function safeUpdate(elementId, value, isCurrency = false) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                if (isCurrency) {
+                    element.textContent = '$' + (value || 0).toLocaleString('es-CO', { 
+                        minimumFractionDigits: 2, 
+                        maximumFractionDigits: 2 
+                    });
+                } else {
+                    element.textContent = value;
+                }
+            }
+        }
+
+        // Ventas
+        safeUpdate('ventasHoy', data.ventas_hoy);
+        safeUpdate('subtotalVentas', data.total_subtotal, true);
+        safeUpdate('ivaGenerado', data.total_iva, true);
+        safeUpdate('totalVentas', data.total_ventas, true);
+        
+        // Compras
+        safeUpdate('valorInventario', data.valor_inventario, true);
+        safeUpdate('subtotalCompras', data.subtotal_compras, true);
+        safeUpdate('ivaCompras', data.iva_compras, true);
+        safeUpdate('totalCompras', data.total_compras, true);
+        
+        // Otras métricas
+        safeUpdate('totalProductos', data.total_productos);
+        safeUpdate('stockBajo', data.productos_stock_bajo);
+        safeUpdate('totalClientes', data.total_clientes);
+        
+        // Ganancias
+        const gananciasEl = document.getElementById('gananciasTotales');
+        if (gananciasEl) {
+            const ganancias = data.ganancias || 0;
+            gananciasEl.textContent = '$' + ganancias.toLocaleString('es-CO', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            });
+            gananciasEl.style.color = ganancias >= 0 ? 'green' : 'red';
+        }
+
+        loadProductosMasVendidos(data.productos_mas_vendidos);
+        loadProductosStockBajo(data.lista_stock_bajo);
+        loadVentasChart(data.ventas_semana);
+        loadProductosHoyChart(data.productos_vendidos_hoy || []);
+        loadMetodosPagoChart(data.metodos_pago || []);
+    }
+
+    function loadProductosHoyChart(productosHoy) {
+        const canvas = document.getElementById('productosHoyChart');
+        const noDataDiv = document.getElementById('productosHoyNoData');
+
+        if (productosHoyChart) {
+            productosHoyChart.destroy();
+        }
+
+        if (!productosHoy || productosHoy.length === 0) {
+            canvas.style.display = 'none';
+            noDataDiv.style.display = 'flex';
+            return;
+        }
+
+        canvas.style.display = 'block';
+        noDataDiv.style.display = 'none';
+
+        const labels = productosHoy.map(p => p.producto__nombre);
+        const data = productosHoy.map(p => p.total_vendido);
+        const colors = ['#74b9ff', '#55efc4', '#ffeaa7', '#fab1a0', '#a29bfe', '#fd79a8', '#00cec9', '#fdcb6e', '#0984e3', '#d63031'];
+
+        productosHoyChart = new Chart(canvas.getContext('2d'), {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: colors.slice(0, labels.length)
+                }]
+            },
+            options: {
+                responsive: false,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const value = context.parsed;
+                                const perc = ((value / total) * 100).toFixed(2);
+                                return `${context.label}: ${value} (${perc}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function loadMetodosPagoChart(metodosPago) {
+        const canvas = document.getElementById('metodosPagoChart');
+        const noDataDiv = document.getElementById('metodosPagoNoData');
+
+        if (metodosPagoChart) {
+            metodosPagoChart.destroy();
+        }
+
+        if (!metodosPago || metodosPago.length === 0) {
+            canvas.style.display = 'none';
+            noDataDiv.style.display = 'flex';
+            return;
+        }
+
+        canvas.style.display = 'block';
+        noDataDiv.style.display = 'none';
+
+        const labels = metodosPago.map(m => m.metodo_pago__nombre);
+        const data = metodosPago.map(m => m.total);
+        const colors = ['#667eea', '#11998e', '#ff6b6b', '#ffecd2', '#74b9ff'];
+
+        metodosPagoChart = new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Monto Total',
+                    data: data,
+                    backgroundColor: colors.slice(0, labels.length),
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: false,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function loadProductosMasVendidos(productos) {
+        const container = document.getElementById('productosMasVendidos');
+        container.innerHTML = '';
+
+        if (productos.length === 0) {
+            container.innerHTML = '<div class="no-data"><i class="fas fa-chart-bar"></i><h5>Sin datos disponibles</h5></div>';
+            return;
+        }
+
+        productos.forEach((producto, index) => {
+            container.innerHTML += `
+                <div class="product-item best-seller">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="badge badge-success-custom me-2">#${index + 1}</span>
+                                <h6 class="mb-0 fw-bold">${producto.producto__nombre}</h6>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold fs-5 text-success">${producto.total_vendido}</div>
+                            <small class="text-muted">vendidas</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function loadProductosStockBajo(productos) {
+        const container = document.getElementById('productosStockBajo');
+        container.innerHTML = '';
+
+        if (productos.length === 0) {
+            container.innerHTML = '<div class="no-data"><i class="fas fa-check-circle"></i><h5>¡Todo en orden!</h5></div>';
+            return;
+        }
+
+        productos.forEach(producto => {
+            const badgeClass = producto.stock <= 3 ? 'bg-danger' : 'bg-warning';
+            container.innerHTML += `
+                <div class="product-item low-stock">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1 fw-bold">${producto.nombre}</h6>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge ${badgeClass}">${producto.stock} restantes</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+      function loadVentasChart(ventasData) {
+        const ctx = document.getElementById('ventasChart').getContext('2d');
+
+        if (ventasChart) {
+            ventasChart.destroy();
+        }
+
+        const labels = ventasData.map(v => v.dia);
+        const data = ventasData.map(v => v.total);
+
+        ventasChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Ventas ($)',
+                    data: data,
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#667eea',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)'
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+
+    function showError(message) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: message
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', loadDashboard);
+    setInterval(loadDashboard, 300000);
+</script>
+
+{% if messages %}
+    {% for message in messages %}
+        <script>
+            Swal.fire({
+                icon: '{% if message.tags == "success" %}success{% elif message.tags == "error" %}error{% else %}info{% endif %}',
+                title: '{% if message.tags == "success" %}Éxito{% elif message.tags == "error" %}Error{% else %}Información{% endif %}',
+                text: "{{ message }}",
+            })
+        </script>
+    {% endfor %}
+{% endif %}
+
+{% endblock %}
